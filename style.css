@@ -6,6 +6,6 @@
 
 /* Ícones Lucide: traço consistente e acabamento mais elegante */
 [data-icon] i,.nav-icon i,.movement-icon i,.account-symbol i,.round-icon i,.privacy-note i,.footer i,.search-box i,.modal i,.topbar i,.text-button i,.primary-button i,.add-button i,.delete-row i{display:inline-flex;align-items:center;justify-content:center;line-height:0}
-[data-icon] svg,.nav-icon svg,.movement-icon svg,.account-symbol svg,.round-icon svg,.privacy-note svg,.footer svg,.search-box svg,.modal svg,.topbar svg,.text-button svg,.primary-button svg,.add-button svg,.delete-row svg{width:18px;height:18px;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-.nav-link .nav-icon svg{width:19px;height:19px;stroke-width:1.75}
-.movement-icon svg,.account-symbol svg,.round-icon svg{width:19px;height:19px;stroke-width:2.1}
+[data-icon] svg,.nav-icon svg,.movement-icon svg,.account-symbol svg,.round-icon svg,.privacy-note svg,.footer svg,.search-box svg,.modal svg,.topbar svg,.text-button svg,.primary-button svg,.add-button svg,.delete-row svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-link .nav-icon svg{width:19px;height:19px;stroke-width:1.8}
+.movement-icon svg,.account-symbol svg,.round-icon svg{width:19px;height:19px;stroke-width:1.8}
