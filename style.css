@@ -49,3 +49,7 @@ tbody tr:not(.movement-row),.empty-table{display:block}.movement-name{font-size:
 }
 /* Acertos */
 body.dark{color-scheme:dark}body.dark .negative,body.dark .text-button,body.dark .small-action{color:#ff6b6b}.footer #year{display:inline}.setting-row select{min-height:38px}
+/* Cofres e transferências */
+.type-switch{grid-template-columns:repeat(3,1fr)}.movement-icon.transfer{background:#eef1f6;color:#5b6678}body.dark .movement-icon.transfer{background:#2b3240;color:#a9b8d0}
+.vault-card p{overflow-wrap:anywhere;min-height:15px}.vault-actions{display:flex;align-items:center;gap:8px;margin-top:18px}.vault-actions .outline-button{padding:11px 14px;font-size:12px}.icon-action{width:38px;height:38px;border:0;border-radius:8px;background:none;color:#858b94;display:grid;place-items:center}.icon-action:hover{color:var(--red)}.icon-action svg{width:18px;height:18px}.vault-actions .outline-button+.icon-action{margin-left:auto}
+@media(max-width:760px){.icon-action{width:44px;height:44px}}
