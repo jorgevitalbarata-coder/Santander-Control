@@ -31,18 +31,15 @@ const templateChip=(t,attr)=>'<button type="button" class="template-chip" '+attr
 function saveTemplate(id){
   const t=state.transactions.find(m=>m.id===id);if(!t)return;if(!templateReady(t)){notify('Não dá: o cofre deste movimento já foi removido.');return}
   const {id:_,date,voided,group,recurring,refundOf,refundExpected,...data}=t;if(state.templates.some(x=>{const {id:y,...rest}=x;return same(rest,data)})){notify('Já tens este modelo.');return}
-  state.templates.push({...data,id:crypto.randomUUID()});save();notify('Modelo guardado. Está na Visão geral.');
+  state.templates.push({...data,id:crypto.randomUUID()});save();notify('Modelo guardado. Está no Registo rápido, em Novo movimento.');
 }
-/* Aviso com botão para desfazer */
-function notifyUndo(text,undo){notify(text);const el=$('#toast'),b=document.createElement('button');b.type='button';b.textContent='Desfazer';b.onclick=()=>{el.classList.remove('show','action');undo()};el.append(b);el.classList.add('action');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show','action'),6000)}
-function useTemplate(id){
-  const m=state.templates.find(x=>x.id===id);if(!m)return;if(!templateReady(m)){notify('A conta ou o cofre deste modelo já não existe.');return}
-  const short=vaultShort(m);if(short){notify('O cofre '+short.name+' só tem '+money(balance(short.id))+'.');return}
-  const t={...m,id:crypto.randomUUID(),date:today()};state.transactions.push(t);save();
-  setTimeout(()=>notifyUndo(m.description+' registado: '+signedMoney(m)+'.',()=>{state.transactions=state.transactions.filter(x=>x.id!==t.id);save();notify('Desfeito.')}),0);
-}
+/* Registo rápido, dentro de Novo movimento: mostra 2 modelos e o resto em "Ver mais" */
+let templatesOpen=false;
+function drawTemplates(){const all=state.templates;$('#templateChips').innerHTML=(templatesOpen?all:all.slice(0,2)).map(t=>templateChip(t,'data-template-fill')).join('');const more=$('#templateMore');more.hidden=all.length<3;more.textContent=templatesOpen?'Ver menos':'Ver mais ('+(all.length-2)+')';more.setAttribute('aria-expanded',templatesOpen)}
+function showTemplates(){templatesOpen=false;drawTemplates();$('#modalTemplates').hidden=!state.templates.length}
+$('#templateMore').onclick=()=>{templatesOpen=!templatesOpen;drawTemplates()};
 function renderTemplates(){
-  $('#quickPanel').hidden=!state.templates.length;$('#quickChips').innerHTML=state.templates.map(t=>templateChip(t,'data-template-use')).join('');$('#modalTemplates').innerHTML=state.templates.map(t=>templateChip(t,'data-template-fill')).join('');
+  drawTemplates();
   $('#templateList').innerHTML=state.templates.map(t=>'<div class="rec-row"><span class="movement-icon">'+icon(movementIcon(t))+'</span><div class="rec-text"><b>'+esc(t.description)+'</b><small>'+esc(t.category)+' · '+esc(accountLabel(t))+'</small></div><span class="rec-amount">'+signedMoney(t)+'</span><div class="rec-actions"><button class="icon-action" data-template-delete="'+t.id+'" aria-label="Remover modelo">'+icon('trash-2')+'</button></div></div>').join('')||'<div class="empty-small">Ainda não tens modelos. Nos Movimentos, usa o botão direito ou mantém premido e escolhe "Guardar como modelo".</div>';
 }
 
@@ -89,11 +86,10 @@ function renderWorth(){
 }
 
 document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-rule-apply],[data-rule-delete],[data-template-use],[data-template-fill],[data-template-delete],[data-tag-show],[data-tag-delete],[data-asset-edit],[data-asset-delete]');if(!el)return;const d=el.dataset;
+  const el=e.target.closest('[data-rule-apply],[data-rule-delete],[data-template-fill],[data-template-delete],[data-tag-show],[data-tag-delete],[data-asset-edit],[data-asset-delete]');if(!el)return;const d=el.dataset;
   if(d.ruleApply){const r=state.rules.find(x=>x.id===d.ruleApply),l=r?ruleMatches(r):[];if(l.length&&confirm('Passar '+plural(l.length,'movimento antigo','movimentos antigos')+' com "'+r.text+'" para '+r.category+'?')){l.forEach(t=>t.category=r.category);save();notify('Categorias atualizadas.')}}
   if(d.ruleDelete){state.rules=state.rules.filter(r=>r.id!==d.ruleDelete);save();notify('Regra removida.')}
-  if(d.templateUse)useTemplate(d.templateUse);
-  if(d.templateFill){const t=state.templates.find(x=>x.id===d.templateFill);if(!t)return;if(!templateReady(t)){notify('A conta ou o cofre deste modelo já não existe.');return}fillModal(t);categoryByHand=true;updateRuleHint();$('#amount').focus()}
+  if(d.templateFill){const t=state.templates.find(x=>x.id===d.templateFill);if(!t)return;if(!templateReady(t)){notify('A conta ou o cofre deste modelo já não existe.');return}templatesOpen=false;drawTemplates();fillModal(t);categoryByHand=true;updateRuleHint();$('#amount').focus()}
   if(d.templateDelete&&confirm('Remover este modelo? Os movimentos já registados ficam.')){state.templates=state.templates.filter(t=>t.id!==d.templateDelete);save();notify('Modelo removido.')}
   if(d.tagShow){$('#movementSearch').value='';$('#typeFilter').value='all';$('#categoryFilter').value='all';$('#tagFilter').value=d.tagShow;render();navigate('movimentos')}
   if(d.tagDelete&&confirm('Remover a etiqueta #'+d.tagDelete+' de todos os movimentos? Os movimentos ficam.')){[...state.transactions,...state.recurring,...state.templates].forEach(t=>{if(t.tags){t.tags=t.tags.filter(x=>x!==d.tagDelete);if(!t.tags.length)delete t.tags}});save();notify('Etiqueta removida.')}
