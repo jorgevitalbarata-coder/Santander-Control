@@ -12,6 +12,8 @@ function fillModal(t){
   }else{
     if(!categoriesOf(t.type).includes(t.category))$('#category').add(new Option(t.category));
     $('#category').value=t.category;renderCategoryPicker();
+    /* Se a categoria do movimento estiver escondida, abre logo a lista toda */
+    if($('#categoryPicker .cat-option.on')?.hidden){categoriesOpen=true;layoutCategories()}
     const inVault=state.vaults.some(v=>v.id===t.account);
     $('#account').value=inVault?'vault':t.account;fillVaultChoice(inVault?t.account:'');
   }
@@ -24,7 +26,9 @@ function editMovement(id){
   $('#date').value=t.date;$('#repeatField').hidden=true;$('#modalTitle').textContent='Editar movimento';$('#movementSave').textContent='Guardar alterações';
 }
 
-$('#categoryPicker').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(!b)return;$('#category').value=b.dataset.category;$$('#categoryPicker .cat-option').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})});
+$('#categoryPicker').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(!b)return;$('#category').value=b.dataset.category;$$('#categoryPicker .cat-option').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});layoutCategories()});
+$('#categoryMore').onclick=()=>{categoriesOpen=!categoriesOpen;layoutCategories()};
+smallScreen.addEventListener('change',layoutCategories);
 
 /* ---------- Movimentos recorrentes ---------- */
 function nextMonth(iso,day){
