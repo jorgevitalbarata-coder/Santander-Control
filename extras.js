@@ -146,7 +146,7 @@ function cleanState(raw){
     removed:Object.fromEntries(Object.entries(raw.removed||{}).map(([k,v])=>[id(k),text(v,60)]))};
 }
 $('#backupSave').onclick=async()=>{
-  const name='copia-control-'+today()+'.json',body=JSON.stringify({app:'santander-control',version:1,date:today(),data:state}),file=new File([body],name,{type:'application/json'});
+  const name='copia-control-'+today()+'.json',body=JSON.stringify({app:'santander-control',version:1,date:today(),data:{...state,pin:undefined}}),file=new File([body],name,{type:'application/json'});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);notify('Cópia guardada nas transferências.');
 };
@@ -158,7 +158,7 @@ $('#backupFile').onchange=async e=>{
     const copy=JSON.parse(await file.text());if(copy?.app!=='santander-control')throw new Error('outro ficheiro');
     const next=cleanState(copy.data),count=(n,one,many)=>n+' '+(n===1?one:many),when=/^\d{4}-\d{2}-\d{2}$/.test(copy.date)?' de '+fmtDate(copy.date):'';
     if(!confirm('Repor a cópia'+when+'?\n\nTem '+count(next.transactions.length,'movimento','movimentos')+', '+count(next.accounts.length,'conta','contas')+' e '+count(next.vaults.length,'cofre','cofres')+'.\n\nOs dados que estão agora na app ('+count(state.transactions.length,'movimento','movimentos')+') são substituídos.'))return;
-    state=next;save();notify('Cópia reposta.');runRecurring();
+    state={...next,theme:state.theme,pin:state.pin};save();notify('Cópia reposta.');runRecurring();
   }catch{notify('Este ficheiro não é uma cópia válida desta app.')}
 };
 
@@ -204,11 +204,11 @@ async function pinInput(k){
     if(pinMode==='create'){
       if(!pinFirst){pinFirst=pin;pinDigits='';$('#pinTitle').textContent='Repete o PIN';drawPin('');return}
       if(pinFirst!==pin){pinFirst='';pinDigits='';$('#pinTitle').textContent='Cria um PIN';drawPin('Os PIN não são iguais. Tenta outra vez.');return}
-      const salt=crypto.randomUUID();writePin({salt,hash:await pinHash(pin,salt),fails:0});hidePin();notify('PIN ativado.');return;
+      const salt=crypto.randomUUID();const hash=await pinHash(pin,salt);writePin({salt,hash,fails:0});state.pin={salt,hash};save();hidePin();notify('PIN ativado.');return;
     }
     const saved=readPin();
     if(!saved||await pinHash(pin,saved.salt)===saved.hash){
-      if(pinMode==='disable'){localStorage.removeItem(PIN_KEY);hidePin();notify('PIN desativado.')}
+      if(pinMode==='disable'){localStorage.removeItem(PIN_KEY);state.pin=null;save();hidePin();notify('PIN desativado.')}
       else{if(saved)writePin({...saved,fails:0,until:0});hidePin()}
       return;
     }
@@ -216,15 +216,15 @@ async function pinInput(k){
   }catch{pinDigits='';drawPin('Não foi possível verificar o PIN neste navegador.')}
   finally{pinBusy=false}
 }
-function renderPinSetting(){const on=!!readPin();$('#pinSetting').textContent=on?'Desativar PIN':'Ativar PIN';$('#pinInfo').textContent=on?'Ativo. É pedido ao abrir e depois de 1 minuto fora da app.':'Pede 4 algarismos ao abrir. Afasta curiosos, mas não cifra os dados.'}
+function renderPinSetting(){const on=!!readPin();$('#pinSetting').textContent=on?'Desativar PIN':'Ativar PIN';$('#pinInfo').textContent=(on?'Ativo. É pedido ao abrir e depois de 1 minuto fora da app':'Pede 4 algarismos ao abrir. Afasta curiosos, mas não cifra os dados')+(user?(on?', em todos os teus dispositivos.':'. Vale em todos os teus dispositivos.'):'.')}
 $('#pinSetting').onclick=()=>showPin(readPin()?'disable':'create');$('#pinCancel').onclick=hidePin;
 $('#pinPad').innerHTML=['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k?'<button type="button" data-key="'+k+'"'+(k==='del'?' aria-label="Apagar">'+icon('delete'):'>'+k)+'</button>':'<span></span>').join('');
 $('#pinPad').addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(b)pinInput(b.dataset.key)});
 document.addEventListener('keydown',e=>{if(!pinMode)return;if(/^\d$/.test(e.key))pinInput(e.key);else if(e.key==='Backspace')pinInput('del');else if(e.key==='Escape'&&pinMode!=='unlock')hidePin();if(e.key!=='Tab'&&e.key!=='Enter'&&e.key!==' '){e.preventDefault();e.stopImmediatePropagation()}},true);
 $('#pinForgot').onclick=()=>{
-  if(!confirm('O PIN não pode ser recuperado. A única forma de entrar é limpar a app neste navegador e terminar a sessão.\n\nO que já está guardado na tua conta Google volta quando entrares. O que registaste sem sessão, ou ainda não foi guardado, perde-se.\n\nQueres continuar?'))return;
+  if(!confirm('O PIN não pode ser recuperado. A única forma de entrar é limpar a app neste navegador e terminar a sessão.\n\nO que já está guardado na tua conta Google volta quando entrares, já sem PIN. O que registaste sem sessão, ou ainda não foi guardado, perde-se.\n\nQueres continuar?'))return;
   if((prompt('Esta ação não pode ser desfeita. Escreve APAGAR para confirmar.')||'').trim().toUpperCase()!=='APAGAR')return;
-  Object.keys(localStorage).filter(k=>k===GUEST_KEY||k.startsWith(GUEST_KEY+':')||k.startsWith(META_KEY(''))).forEach(k=>localStorage.removeItem(k));localStorage.removeItem(PIN_KEY);dropSession();localStorage.removeItem(USER_KEY);location.reload();
+  Object.keys(localStorage).filter(k=>k===GUEST_KEY||k.startsWith(GUEST_KEY+':')||k.startsWith(META_KEY(''))).forEach(k=>localStorage.removeItem(k));localStorage.removeItem(PIN_KEY);if(user)localStorage.setItem(PIN_RESET,user.id);dropSession();localStorage.removeItem(USER_KEY);location.reload();
 };
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){hiddenAt=Date.now();return}

@@ -9,7 +9,7 @@
     function setAppIcon(dark){const set=(id,url)=>{const el=document.getElementById(id);if(el.getAttribute("href")!==url)el.setAttribute("href",url)};set("appManifest",dark?"manifest.webmanifest":"manifest-light.webmanifest");set("appIcon",dark?"icons/icon-192.png?v=2":"icons/light-192.png?v=2");set("appTouchIcon",dark?"icons/apple-touch-icon.png?v=2":"icons/light-touch-icon.png?v=2")}
     try{if(localStorage.getItem("santanderControlPin"))document.documentElement.classList.add("locked");setAppIcon(localStorage.getItem("santanderControlTheme")==="dark")}catch{}
   </script>
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <script>try{if(localStorage.getItem("santanderControlTheme")==="dark")document.body.classList.add("dark")}catch{}</script>
@@ -82,6 +82,6 @@
 <div class="modal-backdrop" id="settleBackdrop" aria-hidden="true"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="settleTitle"><div class="modal-heading"><div><div class="eyebrow">ACERTOS</div><h2 id="settleTitle">Pagar</h2><p class="settle-hint" id="settleHint"></p></div><button class="close-button" data-close-dialog aria-label="Fechar" data-icon="x"></button></div><form id="settleForm"><div class="form-row"><label>Valor (€)<input id="settleAmount" type="number" min="0.01" step="0.01" required></label><label>Data<input id="settleDate" type="date" required></label></div><label><span id="settlePlaceLabel"></span><select id="settlePlace"></select></label><div class="modal-actions"><button type="button" class="outline-button" data-close-dialog>Cancelar</button><button class="primary-button" type="submit">Confirmar</button></div></form></section></div>
 <div class="pin-screen" id="pinScreen" role="dialog" aria-modal="true" aria-labelledby="pinTitle"><div class="pin-box"><span class="pin-lock" data-icon="lock-keyhole"></span><h2 id="pinTitle">Introduz o PIN</h2><div class="pin-dots" id="pinDots" aria-hidden="true"></div><p id="pinMessage" role="status"></p><div class="pin-pad" id="pinPad"></div><button type="button" class="pin-link" id="pinCancel" hidden>Cancelar</button><button type="button" class="pin-link" id="pinForgot">Esqueci-me do PIN</button></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="config.js?v=17"></script><script src="game.js?v=17"></script>
-<script src="planning.js?v=17"></script><script src="cloud.js?v=17"></script><script src="extras.js?v=17"></script>
+<script src="config.js?v=18"></script><script src="game.js?v=18"></script>
+<script src="planning.js?v=18"></script><script src="cloud.js?v=18"></script><script src="extras.js?v=18"></script>
 </body></html>

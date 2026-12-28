@@ -27,6 +27,8 @@ function mergeStates(base,local,remote,preferRemote){
   const out={...remote};
   for(const k of ['transactions','accounts','vaults','recurring','categories','budgets','goals','debts'])out[k]=mergeList(base[k],local[k],remote[k],preferRemote);
   out.currency=local.currency!==base.currency&&!preferRemote?local.currency:remote.currency||local.currency;
+  /* Tema e PIN são da conta: valem em todos os dispositivos */
+  for(const k of ['theme','pin']){const b=base[k],l=local[k],r=remote[k],v=same(l,b)?r:same(r,b)?l:preferRemote?r??l:l;if(v===undefined)delete out[k];else out[k]=v}
   out.removed={...remote.removed,...local.removed};out.v=Math.max(local.v||2,remote.v||2);
   /* Uma conta apagada num lado mas usada no outro volta a aparecer */
   const used=new Set([...out.transactions,...out.recurring].flatMap(t=>[t.account,t.from,t.to]));
@@ -38,8 +40,17 @@ function showCloud(status){
   $('#syncText').textContent=!user?'Guardados neste dispositivo.':{wait:'A guardar na tua conta…',ok:'Guardados na tua conta.',offline:'Sem internet. Guarda quando voltar.',error:'Ainda não ficou guardado na conta.'}[status]||'A ligar à tua conta…';
   $('#footerText').textContent=user?'Os dados ficam guardados na tua conta.':'Os dados ficam guardados localmente neste dispositivo.';
 }
+/* Passa o tema e o PIN da conta para este dispositivo. pin null quer dizer desativado; undefined, nunca definido. */
+function adoptSettings(){
+  if(state.theme)darkMode=state.theme==='dark';
+  const mine=readPin();
+  if(state.pin&&state.pin.hash!==mine?.hash)writePin({...state.pin,fails:0});
+  else if(state.pin===null&&mine){localStorage.removeItem(PIN_KEY);if(pinMode==='unlock')hidePin()}
+  renderPinSetting();
+}
+const PIN_RESET='santanderControlPinReset'; /* conta que se esqueceu do PIN: é retirado depois de entrar com o Google */
 function applyCloud(next){
-  state={...newSeed(),...next};budgetLevels=null;localStorage.setItem(dataKey(),JSON.stringify(state));setupMonth();render();
+  state={...newSeed(),...next};budgetLevels=null;adoptSettings();localStorage.setItem(dataKey(),JSON.stringify(state));setupMonth();render();
 }
 async function cloudRun(id){
   await authReady;const table=()=>authClient.from('santander_control_data');
@@ -52,17 +63,21 @@ async function cloudRun(id){
       if(row){if(!Array.isArray(row.data?.transactions)||!Array.isArray(row.data?.accounts))throw new Error('dados inválidos');remote=plain({...newSeed(),...row.data})}
     }
     if(user?.id!==id)return;
-    const local=plain(state),seed=plain(newSeed());
-    if(!row&&!meta&&same(local,seed))return;
-    const next=remote?mergeStates(meta?.base||seed,local,remote,!meta):local;
-    if(remote&&!same(next,local)){applyCloud(next);if(!meta)notify('Dados da tua conta carregados.')}
+    const seed=plain(newSeed()),account=remote||(row?meta?.base:null),reset=localStorage.getItem(PIN_RESET)===id,mine=readPin();
+    if(state.pin===undefined&&account?.pin===undefined&&mine&&!reset)state.pin={salt:mine.salt,hash:mine.hash};
+    if(!row&&!meta&&same(plain(state),seed)){localStorage.removeItem(PIN_RESET);return}
+    if(!state.theme&&!account?.theme)state.theme=darkMode?'dark':'light';
+    localStorage.setItem(dataKey(),JSON.stringify(state));
+    const local=plain(state);let next=remote?mergeStates(meta?.base||seed,local,remote,!meta):local;
+    if(reset)next={...next,pin:null};
+    if(!same(next,local)){applyCloud(next);if(remote&&!meta)notify('Dados da tua conta carregados.')}
     const known=remote||(row?meta.base:null);
-    if(known&&same(next,known)){writeMeta(id,row.version,known);return}
+    if(known&&same(next,known)){writeMeta(id,row.version,known);if(reset)localStorage.removeItem(PIN_RESET);return}
     showCloud('wait');
     const res=row?await table().update({data:next,version:row.version+1,updated_at:new Date().toISOString()}).eq('user_id',id).eq('version',row.version).select('version'):await table().insert({user_id:id,data:next,version:1}).select('version');
     if(res.error){if(res.error.code==='23505')continue;throw res.error}
     if(!res.data.length)continue; /* outro dispositivo guardou primeiro: volta a ler e a juntar */
-    writeMeta(id,res.data[0].version,next);
+    writeMeta(id,res.data[0].version,next);if(reset)localStorage.removeItem(PIN_RESET);
     if(user?.id!==id||same(plain(state),next))return;
   }
   throw new Error('demasiadas tentativas');
