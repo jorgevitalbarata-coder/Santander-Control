@@ -233,5 +233,5 @@ document.addEventListener('visibilitychange',()=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCategory();closeDialogs()}});
 
-function renderExtras(){renderPlanning();renderRecurring();renderCompare();renderCustomCategories()}
+function renderExtras(){renderPlanning();renderRecurring();renderEvolution();renderCompare();renderCustomCategories()}
 render();renderInstall();renderPinSetting();if(readPin())showPin('unlock');runRecurring();
