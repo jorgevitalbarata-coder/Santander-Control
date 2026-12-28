@@ -17,13 +17,14 @@ function fillModal(t){
     const inVault=state.vaults.some(v=>v.id===t.account);
     $('#account').value=inVault?'vault':t.account;fillVaultChoice(inVault?t.account:'');
   }
+  setSplits(t.splits);setRefund(t.refundExpected);
   updateRuleHint();
 }
 function editMovement(id){
   const t=state.transactions.find(m=>m.id===id);if(!t)return;
   if(t.voided){notify('Este movimento está anulado. Repõe-o primeiro para o editar.');return}
   if(!(t.type==='transfer'?[t.from,t.to]:[t.account]).every(placeExists)){notify('Não dá para editar: o cofre já foi removido.');return}
-  openModal();fillModal(t);editing={mode:'tx',id};$('#modalTemplates').hidden=true;updateRuleHint();
+  openModal();fillModal(t);editing={mode:'tx',id};$('#modalTemplates').hidden=true;updateRuleHint();updateRefundField();
   $('#date').value=t.date;$('#repeatField').hidden=true;$('#modalTitle').textContent='Editar movimento';$('#movementSave').textContent='Guardar alterações';
 }
 
@@ -66,23 +67,21 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-rec-toggle],[data-rec-edit],[data-rec-delete]');if(!el)return;
   const d=el.dataset,r=state.recurring.find(x=>x.id===(d.recToggle||d.recEdit||d.recDelete));if(!r)return;
   if(d.recToggle){r.paused=!r.paused;if(!r.paused)while(r.next<today())r.next=nextMonth(r.next,r.day);save();notify(r.paused?'Recorrente em pausa.':'Recorrente retomado.');runRecurring()}
-  if(d.recEdit){openModal();fillModal(r);editing={mode:'rec',id:r.id};$('#modalTemplates').hidden=true;updateRuleHint();$('#date').value=r.next;$('#dateLabel').textContent='Próxima data';$('#repeatField').hidden=true;$('#modalTitle').textContent='Editar recorrente';$('#movementSave').textContent='Guardar alterações'}
+  if(d.recEdit){openModal();fillModal(r);editing={mode:'rec',id:r.id};$('#modalTemplates').hidden=true;updateRuleHint();updateRefundField();$('#date').value=r.next;$('#dateLabel').textContent='Próxima data';$('#repeatField').hidden=true;$('#modalTitle').textContent='Editar recorrente';$('#movementSave').textContent='Guardar alterações'}
   if(d.recDelete&&confirm('Remover este recorrente? Os movimentos já registados ficam como estão.')){state.recurring=state.recurring.filter(x=>x!==r);save();notify('Recorrente removido.')}
 });
 
 /* ---------- Comparar meses ---------- */
-const monthName=m=>new Date(m+'-02T12:00:00').toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
-const prevMonth=m=>{const [y,n]=m.split('-').map(Number);return isoDate(new Date(y,n-2,1)).slice(0,7)};
 function renderCompare(){
   const now=today().slice(0,7),months=[...new Set([now,prevMonth(now),...state.transactions.map(t=>t.date.slice(0,7))])].filter(m=>m<=now).sort().reverse(),A=$('#compareA'),B=$('#compareB'),oldA=A.value,oldB=B.value;
   A.innerHTML=B.innerHTML=months.map(m=>'<option value="'+m+'">'+new Date(m+'-02T12:00:00').toLocaleDateString('pt-PT',{month:'short',year:'2-digit'})+'</option>').join('');
   A.value=months.includes(oldA)?oldA:now;B.value=months.includes(oldB)?oldB:prevMonth(now);
   const a=A.value,b=B.value,partial=a===now||b===now,limit=partial?today().slice(8):'31';
   const pick=m=>active().filter(t=>t.date.slice(0,7)===m&&t.date.slice(8)<=limit),ta=pick(a),tb=pick(b);
-  const sum=(l,type,cat)=>l.filter(t=>t.type===type&&(!cat||t.category===cat)).reduce((s,t)=>s+t.amount,0);
+  const sum=(l,type,cat)=>l.filter(t=>t.type===type).flatMap(parts).filter(p=>!cat||p.category===cat).reduce((s,p)=>s+cents(p.amount),0)/100;
   $('#compareNote').textContent=a===b?'Escolhe dois meses diferentes.':partial?'O mês atual ainda não acabou, por isso comparo só até ao dia '+Number(limit)+' nos dois meses.':'Comparação dos meses completos.';
   const line=(name,type,cat)=>{const x=sum(ta,type,cat),y=sum(tb,type,cat),d=cents(x)-cents(y),good=type==='income'?d>0:d<0;return {name,cat,d,html:'<tr'+(cat?'':' class="compare-total"')+'><td>'+(cat?'<span class="compare-cat"><span class="movement-icon">'+icon(catIcon(cat))+'</span>'+esc(name)+'</span>':name)+'</td><td class="right">'+money(x)+'</td><td class="right">'+money(y)+'</td><td class="right '+(d===0?'':good?'positive':'negative')+'">'+(d===0?'=':(d>0?'+':'−')+money(Math.abs(d)/100))+'</td></tr>'}};
-  const cats=[...new Set([...ta,...tb].filter(t=>t.type==='expense').map(t=>t.category))].map(c=>line(c,'expense',c)).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)),total=line('Despesas','expense'),up=cats.filter(c=>c.d>0)[0];
+  const cats=[...new Set([...ta,...tb].filter(t=>t.type==='expense').flatMap(parts).map(p=>p.category))].map(c=>line(c,'expense',c)).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)),total=line('Despesas','expense'),up=cats.filter(c=>c.d>0)[0];
   $('#compareText').innerHTML=a===b||!(ta.length||tb.length)?'Ainda não há movimentos suficientes para comparar.':(total.d===0?'Gastaste o mesmo nos dois meses.':'Em '+monthName(a)+' gastaste <b>'+money(Math.abs(total.d)/100)+(total.d>0?' a mais':' a menos')+'</b> do que em '+monthName(b)+'.')+(up?' A maior subida foi em <b>'+esc(up.name)+'</b>: +'+money(up.d/100)+'.':'');
   $('#compareHeadA').textContent=monthName(a).toUpperCase();$('#compareHeadB').textContent=monthName(b).toUpperCase();
   $('#compareRows').innerHTML=line('Ganhos','income').html+total.html+cats.map(c=>c.html).join('');
@@ -112,9 +111,9 @@ $('#categoryBackdrop').addEventListener('click',e=>{
 });
 $('#categoryForm').addEventListener('submit',e=>{
   e.preventDefault();const name=$('#categoryName').value.trim(),old=state.categories.find(c=>c.id===editingCategory);if(!name)return;
-  const taken=[...CATEGORIES.expense,...CATEGORIES.income,'Transferência','Depósito','Levantamento','Dívidas','Acertos',...state.categories.filter(c=>c!==old).map(c=>c.name)];
+  const taken=[...CATEGORIES.expense,...CATEGORIES.income,'Transferência','Depósito','Levantamento','Dívidas','Acertos','Reembolso',...state.categories.filter(c=>c!==old).map(c=>c.name)];
   if(taken.some(n=>n.toLowerCase()===name.toLowerCase())){notify('Já existe uma categoria com esse nome.');return}
-  if(old){[...state.transactions,...state.recurring,...state.budgets,...state.rules,...state.templates].forEach(t=>{if(t.category===old.name)t.category=name});Object.assign(old,{name,icon:catPickIcon})}
+  if(old){[...state.transactions,...state.recurring,...state.budgets,...state.rules,...state.templates].forEach(t=>{if(t.category===old.name)t.category=name;t.splits?.forEach(p=>{if(p.category===old.name)p.category=name})});Object.assign(old,{name,icon:catPickIcon})}
   else state.categories.push({id:crypto.randomUUID(),type:$('#categoryType').value,name,icon:catPickIcon});
   save();closeCategory();notify(old?'Categoria atualizada.':'Categoria criada.');
 });
@@ -134,9 +133,9 @@ function cleanState(raw){
   const list=(x,f)=>x===undefined?[]:Array.isArray(x)&&x.length<=50000?x.map(f):bad();
   if(!raw||typeof raw!=='object'||!Array.isArray(raw.transactions)||!Array.isArray(raw.accounts))bad();
   const movement=t=>{const o={id:id(t.id),description:text(t.description),amount:num(t.amount),type:one(t.type,['income','expense','transfer']),category:text(t.category,60)};if(o.amount<=0)bad();
-    if(o.type==='transfer'){if(t.kind)o.kind=one(t.kind,['deposit','withdraw']);o.from=t.kind==='deposit'?null:id(t.from);o.to=t.kind==='withdraw'?null:id(t.to)}else o.account=id(t.account);const tags=list(t.tags,x=>text(x,24)).filter(Boolean).slice(0,5);if(tags.length)o.tags=tags;return o};
+    if(o.type==='transfer'){if(t.kind)o.kind=one(t.kind,['deposit','withdraw']);o.from=t.kind==='deposit'?null:id(t.from);o.to=t.kind==='withdraw'?null:id(t.to)}else o.account=id(t.account);const tags=list(t.tags,x=>text(x,24)).filter(Boolean).slice(0,5);if(tags.length)o.tags=tags;if(t.splits&&o.type!=='transfer'){const s=list(t.splits,p=>({category:text(p.category,60),amount:num(p.amount)>0?p.amount:bad()}));if(s.length>1&&s.length<=6&&s.reduce((a,p)=>a+cents(p.amount),0)===cents(o.amount))o.splits=s}return o};
   return {...newSeed(),v:2,currency:one(raw.currency||'EUR',['EUR','USD','GBP']),
-    transactions:list(raw.transactions,t=>({...movement(t),date:day(t.date),...(t.voided&&{voided:true}),...(t.group&&{group:id(t.group)}),...(t.recurring&&{recurring:id(t.recurring)})})),
+    transactions:list(raw.transactions,t=>({...movement(t),date:day(t.date),...(t.voided&&{voided:true}),...(t.group&&{group:id(t.group)}),...(t.recurring&&{recurring:id(t.recurring)}),...(t.refundOf&&{refundOf:id(t.refundOf)}),...(t.refundExpected&&{refundExpected:num(t.refundExpected)>0?t.refundExpected:bad()})})),
     accounts:list(raw.accounts,a=>({id:id(a.id),name:text(a.name,60),type:text(a.type,60),opening:num(a.opening??0),...(Object.hasOwn(icons,a.icon||'')&&{icon:a.icon})})),
     vaults:list(raw.vaults,v=>({id:id(v.id),name:text(v.name,60),description:text(v.description),target:num(v.target)>0?v.target:bad(),deadline:v.deadline?day(v.deadline):''})),
     recurring:list(raw.recurring,r=>({...movement(r),day:Math.min(31,Math.max(1,Math.trunc(num(r.day)))),next:day(r.next),paused:!!r.paused,...(r.failed&&{failed:day(r.failed)})})),
@@ -182,7 +181,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
 /* ---------- PIN ----------
    Só tapa o ecrã a quem pegar no dispositivo. Os dados continuam guardados no navegador sem cifra. */
 const PIN_KEY='santanderControlPin';let pinMode='',pinDigits='',pinFirst='',pinBusy=false,pinTimer=null,hiddenAt=0;
-const readPin=()=>{try{return JSON.parse(localStorage.getItem(PIN_KEY))}catch{return null}},writePin=p=>localStorage.setItem(PIN_KEY,JSON.stringify(p));
+const readPin=()=>{try{return JSON.parse(store.getItem(PIN_KEY))}catch{return null}},writePin=p=>store.setItem(PIN_KEY,JSON.stringify(p));
 async function pinHash(pin,salt){
   const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveBits']);
   return [...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:200000,hash:'SHA-256'},key,256))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -213,7 +212,7 @@ async function pinInput(k){
     }
     const saved=readPin();
     if(!saved||await pinHash(pin,saved.salt)===saved.hash){
-      if(pinMode==='disable'){localStorage.removeItem(PIN_KEY);state.pin=null;save();hidePin();notify('PIN desativado.')}
+      if(pinMode==='disable'){store.removeItem(PIN_KEY);state.pin=null;save();hidePin();notify('PIN desativado.')}
       else{if(saved)writePin({...saved,fails:0,until:0});hidePin()}
       return;
     }
@@ -229,7 +228,7 @@ document.addEventListener('keydown',e=>{if(!pinMode)return;if(/^\d$/.test(e.key)
 $('#pinForgot').onclick=()=>{
   if(!confirm('O PIN não pode ser recuperado. A única forma de entrar é limpar a app neste navegador e terminar a sessão.\n\nO que já está guardado na tua conta Google volta quando entrares, já sem PIN. O que registaste sem sessão, ou ainda não foi guardado, perde-se.\n\nQueres continuar?'))return;
   if((prompt('Esta ação não pode ser desfeita. Escreve APAGAR para confirmar.')||'').trim().toUpperCase()!=='APAGAR')return;
-  Object.keys(localStorage).filter(k=>k===GUEST_KEY||k.startsWith(GUEST_KEY+':')||k.startsWith(META_KEY(''))).forEach(k=>localStorage.removeItem(k));localStorage.removeItem(PIN_KEY);if(user)localStorage.setItem(PIN_RESET,user.id);dropSession();localStorage.removeItem(USER_KEY);location.reload();
+  store.keys().filter(k=>k===GUEST_KEY||k.startsWith(GUEST_KEY+':')||k.startsWith(META_KEY(''))).forEach(k=>store.removeItem(k));store.removeItem(PIN_KEY);if(user)store.setItem(PIN_RESET,user.id);dropSession();store.removeItem(USER_KEY);location.reload();
 };
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){hiddenAt=Date.now();return}
@@ -238,5 +237,5 @@ document.addEventListener('visibilitychange',()=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCategory();closeDialogs()}});
 
-function renderExtras(){renderHabits();renderSmart();renderPlanning();renderRecurring();renderEvolution();renderCompare();renderCustomCategories()}
+function renderExtras(){renderHabits();renderSmart();renderDetails();renderPlanning();renderRecurring();renderEvolution();renderCompare();renderCustomCategories()}
 render();renderInstall();renderPinSetting();if(readPin())showPin('unlock');runRecurring();

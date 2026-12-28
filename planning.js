@@ -1,5 +1,5 @@
 /* Contas, orçamentos, dívidas e passagem dos antigos objetivos para cofres */
-const DIALOGS=['accountBackdrop','budgetBackdrop','debtBackdrop','settleBackdrop','wishBackdrop','bulkBackdrop','tagBackdrop','ruleBackdrop','assetBackdrop'];
+const DIALOGS=['accountBackdrop','budgetBackdrop','debtBackdrop','settleBackdrop','wishBackdrop','bulkBackdrop','tagBackdrop','ruleBackdrop','assetBackdrop','refundBackdrop'];
 const openDialog=id=>{$('#'+id).classList.add('open');$('#'+id).setAttribute('aria-hidden','false')};
 function closeDialogs(){DIALOGS.forEach(id=>{$('#'+id).classList.remove('open');$('#'+id).setAttribute('aria-hidden','true')})}
 document.addEventListener('click',e=>{if(e.target.closest('[data-close-dialog]')||DIALOGS.includes(e.target.id))closeDialogs()});
@@ -26,7 +26,7 @@ $('#accountForm').addEventListener('submit',e=>{
 
 /* ---------- Orçamentos ---------- */
 let editingBudget=null,budgetPick='',budgetLevels=null,budgetOwner=null;
-const budgetUsed=b=>active().filter(t=>t.type==='expense'&&t.category===b.category&&t.date.startsWith(today().slice(0,7))).reduce((s,t)=>s+t.amount,0);
+const budgetUsed=b=>active().filter(t=>t.type==='expense'&&inCategory(t,b.category)&&t.date.startsWith(today().slice(0,7))).flatMap(parts).filter(p=>p.category===b.category).reduce((s,p)=>s+cents(p.amount),0)/100;
 const budgetLevel=b=>{const u=cents(budgetUsed(b)),l=cents(b.limit);return u>=l?2:u>=l*.8?1:0};
 const budgetText=(b,level)=>{const over=cents(budgetUsed(b))-cents(b.limit);return level===2?(over>0?'Passaste o orçamento de '+b.category+' em '+money(over/100)+'.':'Chegaste ao limite do orçamento de '+b.category+'.'):'Já gastaste '+Math.floor(budgetUsed(b)/b.limit*100)+'% do orçamento de '+b.category+'. Restam '+money(-over/100)+'.'};
 function openBudget(id){

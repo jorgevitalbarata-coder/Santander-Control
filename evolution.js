@@ -52,5 +52,5 @@ function hidePoint(){const p=evolutionData.at(-1);$('#evolutionTip').hidden=true
   box.addEventListener('pointermove',pick);box.addEventListener('pointerdown',pick);box.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hidePoint()});box.addEventListener('blur',hidePoint);
   box.addEventListener('keydown',e=>{const n=evolutionData.length-1,i=evolutionIndex<0?n:evolutionIndex,to={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:n}[e.key];if(to===undefined)return;e.preventDefault();showPoint(Math.max(0,Math.min(n,evolutionIndex<0&&e.key==='ArrowLeft'?n:to)))});
   $$('[data-range]').forEach(b=>b.onclick=()=>{evolutionRange=b.dataset.range;renderEvolution()});
-  new ResizeObserver(()=>renderEvolution()).observe($('#page-estatisticas'));
+  appLoaded.then(()=>new ResizeObserver(()=>renderEvolution()).observe($('#page-estatisticas')));
 }

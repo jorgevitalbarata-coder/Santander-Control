@@ -45,7 +45,7 @@ $('#bulkCategoryOpen').onclick=()=>{
   if(types.size>1){notify('Escolhe só despesas ou só ganhos para mudar a categoria.');return}
   bulkCategory='';$('#bulkHint').textContent=plural(list.length,'movimento','movimentos');pickButtons($('#bulkCategories'),categoriesOf([...types][0]),'',v=>bulkCategory=v,true);openDialog('bulkBackdrop');
 };
-$('#bulkForm').addEventListener('submit',e=>{e.preventDefault();if(!bulkCategory){notify('Escolhe uma categoria.');return}const list=pickedMovements();list.forEach(t=>t.category=bulkCategory);closeDialogs();stopSelecting();save();notify(plural(list.length,'movimento passou','movimentos passaram')+' para '+bulkCategory+'.')});
+$('#bulkForm').addEventListener('submit',e=>{e.preventDefault();if(!bulkCategory){notify('Escolhe uma categoria.');return}const list=pickedMovements();list.forEach(t=>{t.category=bulkCategory;delete t.splits});closeDialogs();stopSelecting();save();notify(plural(list.length,'movimento passou','movimentos passaram')+' para '+bulkCategory+'.')});
 
 /* ---------- Lista de desejos ---------- */
 let editingWish=null;

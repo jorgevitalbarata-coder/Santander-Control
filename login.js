@@ -8,7 +8,7 @@ function updateGate(){
   const out=online&&!user,root=document.documentElement,was=root.classList.contains('signed-out');root.classList.toggle('signed-out',out);document.title=out?'Entrar · Control':'Santander Control';
   if(!out){loginBusy(false);loginStatus('');return}
   if(!was)showLoginForm();
-  let guest=null;try{guest=JSON.parse(localStorage.getItem(GUEST_KEY))}catch{}
+  let guest=null;try{guest=JSON.parse(store.getItem(GUEST_KEY))}catch{}
   $('#loginGuest').hidden=!guest?.transactions?.length;
 }
 function showLoginForm(){clearInterval(mailTimer);$('#loginForm').hidden=false;$('#loginSent').hidden=true;loginBusy(false)}

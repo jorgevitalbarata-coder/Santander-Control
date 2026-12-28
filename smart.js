@@ -7,7 +7,7 @@ let categoryByHand=false,rulePick='';
 const findRule=(description,type)=>{const d=fold(description);return state.rules.filter(r=>r.type===type&&d.includes(fold(r.text))).sort((a,b)=>b.text.length-a.text.length)[0]};
 function chooseCategory(name){if(!categoriesOf(activeType).includes(name))return;$('#category').value=name;renderCategoryPicker()}
 function updateRuleHint(){
-  const text=$('#description').value.trim(),cat=$('#category').value,show=activeType!=='transfer'&&editing?.mode!=='rec'&&fold(text).length>=3&&!!cat&&findRule(text,activeType)?.category!==cat;
+  const text=$('#description').value.trim(),cat=$('#category').value,show=activeType!=='transfer'&&!splitRows&&editing?.mode!=='rec'&&fold(text).length>=3&&!!cat&&findRule(text,activeType)?.category!==cat;
   $('#ruleField').hidden=!show;if(!show)$('#ruleRemember').checked=false;else $('#ruleText').textContent='Usar sempre '+cat+' para "'+text+'"';
 }
 $('#description').addEventListener('input',()=>{if(!editing&&!categoryByHand&&activeType!=='transfer'){const r=findRule($('#description').value,activeType);if(r)chooseCategory(r.category)}updateRuleHint()});
@@ -17,7 +17,7 @@ function saveRule(text,type,category){const old=state.rules.find(r=>r.type===typ
 function movementSaved(t){if(t.type!=='transfer'&&!$('#ruleField').hidden&&$('#ruleRemember').checked)saveRule(t.description.trim(),t.type,t.category)}
 /* Chamado quando a janela abre ou muda de tipo */
 function resetSmartFields(){categoryByHand=false;$('#ruleRemember').checked=false;if(!editing&&activeType!=='transfer'){const r=findRule($('#description').value,activeType);if(r)chooseCategory(r.category)}updateRuleHint()}
-const ruleMatches=r=>state.transactions.filter(t=>t.type===r.type&&t.category!==r.category&&findRule(t.description,t.type)===r);
+const ruleMatches=r=>state.transactions.filter(t=>t.type===r.type&&!t.splits&&t.category!==r.category&&findRule(t.description,t.type)===r);
 function drawRuleCategories(){rulePick='';pickButtons($('#ruleCategories'),categoriesOf($('#ruleType').value),'',v=>rulePick=v,true)}
 $('#addRule').onclick=()=>{$('#ruleForm').reset();drawRuleCategories();openDialog('ruleBackdrop');$('#ruleInput').focus()};$('#ruleType').onchange=drawRuleCategories;
 $('#ruleForm').addEventListener('submit',e=>{e.preventDefault();const text=$('#ruleInput').value.trim();if(fold(text).length<2){notify('Escreve pelo menos 2 letras.');return}if(!rulePick){notify('Escolhe uma categoria.');return}saveRule(text,$('#ruleType').value,rulePick);save();closeDialogs();notify('Regra guardada.')});
@@ -30,7 +30,7 @@ const templateReady=t=>(t.type==='transfer'?[t.from,t.to]:[t.account]).every(pla
 const templateChip=(t,attr)=>'<button type="button" class="template-chip" '+attr+'="'+t.id+'">'+icon(movementIcon(t))+'<span>'+esc(t.description)+'</span><b>'+signedMoney(t)+'</b></button>';
 function saveTemplate(id){
   const t=state.transactions.find(m=>m.id===id);if(!t)return;if(!templateReady(t)){notify('Não dá: o cofre deste movimento já foi removido.');return}
-  const {id:_,date,voided,group,recurring,...data}=t;if(state.templates.some(x=>{const {id:y,...rest}=x;return same(rest,data)})){notify('Já tens este modelo.');return}
+  const {id:_,date,voided,group,recurring,refundOf,refundExpected,...data}=t;if(state.templates.some(x=>{const {id:y,...rest}=x;return same(rest,data)})){notify('Já tens este modelo.');return}
   state.templates.push({...data,id:crypto.randomUUID()});save();notify('Modelo guardado. Está na Visão geral.');
 }
 /* Aviso com botão para desfazer */
@@ -64,7 +64,7 @@ function fillTagFilter(){const f=$('#tagFilter'),old=f.value,all=tagList();f.inn
 $('#tagFilter').onchange=render;
 function renderTagReport(){
   const tags=tagList();$('#tagPanel').hidden=!tags.length;
-  $('#tagRows').innerHTML=tags.map(x=>{const l=active().filter(t=>t.tags?.includes(x)),dates=l.map(t=>t.date).sort(),sum=type=>l.filter(t=>t.type===type).reduce((s,t)=>s+cents(t.amount),0)/100,inc=sum('income');return '<div class="rec-row"><div class="rec-text"><b>#'+esc(x)+'</b><small>'+plural(l.length,'movimento','movimentos')+(l.length?' · '+(dates[0]===dates.at(-1)?fmtDate(dates[0]):fmtDate(dates[0])+' a '+fmtDate(dates.at(-1))):'')+(inc?' · Ganhos: '+money(inc):'')+'</small></div><span class="rec-amount">'+money(sum('expense'))+'</span><div class="rec-actions"><button class="small-action" data-tag-show="'+esc(x)+'">Ver</button><button class="icon-action" data-tag-delete="'+esc(x)+'" aria-label="Remover etiqueta '+esc(x)+'">'+icon('trash-2')+'</button></div></div>'}).join('');
+  $('#tagRows').innerHTML=tags.map(x=>{const l=active().filter(t=>t.tags?.includes(x)),dates=l.map(t=>t.date).sort(),sum=type=>l.filter(t=>t.type===type).reduce((s,t)=>s+netCents(t),0)/100,inc=sum('income');return '<div class="rec-row"><div class="rec-text"><b>#'+esc(x)+'</b><small>'+plural(l.length,'movimento','movimentos')+(l.length?' · '+(dates[0]===dates.at(-1)?fmtDate(dates[0]):fmtDate(dates[0])+' a '+fmtDate(dates.at(-1))):'')+(inc?' · Ganhos: '+money(inc):'')+'</small></div><span class="rec-amount">'+money(sum('expense'))+'</span><div class="rec-actions"><button class="small-action" data-tag-show="'+esc(x)+'">Ver</button><button class="icon-action" data-tag-delete="'+esc(x)+'" aria-label="Remover etiqueta '+esc(x)+'">'+icon('trash-2')+'</button></div></div>'}).join('');
 }
 
 /* ---------- Património ---------- */
