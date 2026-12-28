@@ -9,7 +9,7 @@
     function setAppIcon(dark){const set=(id,url)=>{const el=document.getElementById(id);if(el.getAttribute("href")!==url)el.setAttribute("href",url)};set("appManifest",dark?"manifest.webmanifest":"manifest-light.webmanifest");set("appIcon",dark?"icons/icon-192.png?v=2":"icons/light-192.png?v=2");set("appTouchIcon",dark?"icons/apple-touch-icon.png?v=2":"icons/light-touch-icon.png?v=2")}
     try{if(localStorage.getItem("santanderControlPin"))document.documentElement.classList.add("locked");if(location.protocol.startsWith("http")&&!localStorage.getItem("santanderControlUser"))document.documentElement.classList.add("signed-out");setAppIcon(localStorage.getItem("santanderControlTheme")==="dark")}catch{}
   </script>
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <script>try{if(localStorage.getItem("santanderControlTheme")==="dark")document.body.classList.add("dark")}catch{}</script>
@@ -104,7 +104,7 @@
       <h1>Entrar</h1><p class="login-sub">Entra para veres as tuas finanças.</p>
       <p class="login-guest" id="loginGuest" hidden><span data-icon="shield-check"></span><span>Tens movimentos guardados neste dispositivo. Passam para a conta com que entrares.</span></p>
       <form id="loginForm">
-        <button type="button" class="login-google" id="loginGoogle"><span data-icon="log-in"></span>Continuar com o Google</button>
+        <button type="button" class="login-google" id="loginGoogle"><img src="icons/google.svg" alt="" width="20" height="20">Continuar com o Google</button>
         <div class="login-or"><span>ou</span></div>
         <label for="loginEmail">Email</label><input id="loginEmail" type="email" required autocomplete="email" inputmode="email" maxlength="254" placeholder="nome@exemplo.pt">
         <button type="submit" class="primary-button login-send" id="loginSend">Receber link por email</button>
@@ -117,6 +117,6 @@
 </div>
 <div class="pin-screen" id="pinScreen" role="dialog" aria-modal="true" aria-labelledby="pinTitle"><div class="pin-box"><span class="pin-lock" data-icon="lock-keyhole"></span><h2 id="pinTitle">Introduz o PIN</h2><div class="pin-dots" id="pinDots" aria-hidden="true"></div><p id="pinMessage" role="status"></p><div class="pin-pad" id="pinPad"></div><button type="button" class="pin-link" id="pinCancel" hidden>Cancelar</button><button type="button" class="pin-link" id="pinForgot">Esqueci-me do PIN</button></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="config.js?v=21"></script><script src="game.js?v=21"></script>
-<script src="planning.js?v=21"></script><script src="cloud.js?v=21"></script><script src="evolution.js?v=21"></script><script src="habits.js?v=21"></script><script src="login.js?v=21"></script><script src="extras.js?v=21"></script>
+<script src="config.js?v=22"></script><script src="game.js?v=22"></script>
+<script src="planning.js?v=22"></script><script src="cloud.js?v=22"></script><script src="evolution.js?v=22"></script><script src="habits.js?v=22"></script><script src="login.js?v=22"></script><script src="extras.js?v=22"></script>
 </body></html>
