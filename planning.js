@@ -1,7 +1,8 @@
 /* Contas, orçamentos, dívidas e passagem dos antigos objetivos para cofres */
+const DIALOGS=['accountBackdrop','budgetBackdrop','debtBackdrop','settleBackdrop','wishBackdrop','bulkBackdrop'];
 const openDialog=id=>{$('#'+id).classList.add('open');$('#'+id).setAttribute('aria-hidden','false')};
-function closeDialogs(){['accountBackdrop','budgetBackdrop','debtBackdrop','settleBackdrop'].forEach(id=>{$('#'+id).classList.remove('open');$('#'+id).setAttribute('aria-hidden','true')})}
-document.addEventListener('click',e=>{if(e.target.closest('[data-close-dialog]')||['accountBackdrop','budgetBackdrop','debtBackdrop','settleBackdrop'].includes(e.target.id))closeDialogs()});
+function closeDialogs(){DIALOGS.forEach(id=>{$('#'+id).classList.remove('open');$('#'+id).setAttribute('aria-hidden','true')})}
+document.addEventListener('click',e=>{if(e.target.closest('[data-close-dialog]')||DIALOGS.includes(e.target.id))closeDialogs()});
 /* Botões de símbolo: onPick recebe o valor escolhido */
 function pickButtons(box,values,chosen,onPick,label){
   box.innerHTML=values.map(v=>label?'<button type="button" class="cat-option'+(v===chosen?' on':'')+'" data-v="'+esc(v)+'" aria-pressed="'+(v===chosen)+'">'+icon(catIcon(v))+'<span>'+esc(v)+'</span></button>':'<button type="button" class="pick'+(v===chosen?' on':'')+'" data-pick-icon data-v="'+v+'" aria-label="'+v+'" aria-pressed="'+(v===chosen)+'">'+icon(v)+'</button>').join('');

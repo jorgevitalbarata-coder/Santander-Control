@@ -142,6 +142,7 @@ function cleanState(raw){
     categories:list(raw.categories,c=>({id:id(c.id),type:one(c.type,['income','expense']),name:text(c.name,60),icon:Object.hasOwn(icons,c.icon)?c.icon:'tag'})),
     budgets:list(raw.budgets,b=>({id:id(b.id),category:text(b.category,60),limit:num(b.limit)})),
     goals:list(raw.goals,g=>({id:id(g.id),name:text(g.name,60),target:num(g.target),saved:num(g.saved??0)})),
+    wishes:list(raw.wishes,w=>({id:id(w.id),name:text(w.name,60),price:num(w.price)>0?w.price:bad(),note:text(w.note),days:Number.isInteger(w.days)&&w.days>0&&w.days<=365?w.days:bad(),date:day(w.date),status:one(w.status,['waiting','bought','dropped','vault']),...(w.decided&&{decided:day(w.decided)})})),
     debts:list(raw.debts,d=>({id:id(d.id),dir:one(d.dir,['owe','owed']),person:text(d.person,60),description:text(d.description),amount:num(d.amount)>0?d.amount:bad(),date:day(d.date),due:d.due?day(d.due):'',payments:list(d.payments,p=>({id:id(p.id),date:day(p.date),amount:num(p.amount),...(p.tx&&{tx:id(p.tx)})}))})),
     removed:Object.fromEntries(Object.entries(raw.removed||{}).map(([k,v])=>[id(k),text(v,60)]))};
 }
@@ -233,5 +234,5 @@ document.addEventListener('visibilitychange',()=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCategory();closeDialogs()}});
 
-function renderExtras(){renderPlanning();renderRecurring();renderEvolution();renderCompare();renderCustomCategories()}
+function renderExtras(){renderHabits();renderPlanning();renderRecurring();renderEvolution();renderCompare();renderCustomCategories()}
 render();renderInstall();renderPinSetting();if(readPin())showPin('unlock');runRecurring();
