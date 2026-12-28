@@ -111,3 +111,6 @@ body.dark{color-scheme:dark}body.dark .negative,body.dark .text-button,body.dark
 .demo-bar{position:sticky;top:0;z-index:14;display:flex;align-items:center;justify-content:center;gap:16px;min-height:44px;padding:6px 16px;background:#3b2f7a;color:#fff;font-size:13px}.demo-bar button{min-height:32px;padding:0 14px;border:0;border-radius:8px;background:#fff;color:#3b2f7a;font-size:13px;font-weight:700}.demo .account-row{display:none}.demo .topbar{top:44px}
 @media(max-width:1100px){.insight-grid{grid-template-columns:1fr}}@media(max-width:760px){.demo-bar{justify-content:space-between;padding-top:calc(6px + env(safe-area-inset-top));font-size:12px}.demo-bar button{min-height:40px}.split-row{grid-template-columns:1fr 100px 40px}}
 @media(max-width:760px){.demo-bar{min-height:52px}.demo .topbar{top:calc(52px + env(safe-area-inset-top))}}
+/* Avisos no fundo da Visão geral */
+.alerts{margin-top:16px}body.dark .month-select select{border:0;background:transparent}body.dark .month-select option{background:#202329}
+.demo-on .demo-bar{display:flex!important;overflow-anchor:none}
