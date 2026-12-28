@@ -122,6 +122,43 @@ document.addEventListener('click',e=>{
   if(c&&confirm('Remover a categoria '+c.name+'? Os movimentos que a usam mantêm o nome, mas perdem o símbolo.')){state.categories=state.categories.filter(x=>x!==c);save();notify('Categoria removida.')}
 });
 
+/* ---------- Cópia de segurança ---------- */
+/* Reconstrói os dados campo a campo. Um ficheiro estragado ou alterado dá erro em vez de entrar na app. */
+function cleanState(raw){
+  const bad=()=>{throw new Error('cópia inválida')},text=(x,n=200)=>String(x??'').slice(0,n);
+  const id=x=>typeof x==='string'&&/^[\w:.-]{1,80}$/.test(x)?x:bad(),num=x=>typeof x==='number'&&Number.isFinite(x)?x:bad();
+  const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Number.isNaN(Date.parse(x))?x:bad(),one=(x,list)=>list.includes(x)?x:bad();
+  const list=(x,f)=>x===undefined?[]:Array.isArray(x)&&x.length<=50000?x.map(f):bad();
+  if(!raw||typeof raw!=='object'||!Array.isArray(raw.transactions)||!Array.isArray(raw.accounts))bad();
+  const movement=t=>{const o={id:id(t.id),description:text(t.description),amount:num(t.amount),type:one(t.type,['income','expense','transfer']),category:text(t.category,60)};if(o.amount<=0)bad();
+    if(o.type==='transfer'){if(t.kind==='deposit'){o.kind='deposit';o.from=null}else o.from=id(t.from);o.to=id(t.to)}else o.account=id(t.account);return o};
+  return {...newSeed(),v:2,currency:one(raw.currency||'EUR',['EUR','USD','GBP']),
+    transactions:list(raw.transactions,t=>({...movement(t),date:day(t.date),...(t.voided&&{voided:true}),...(t.group&&{group:id(t.group)}),...(t.recurring&&{recurring:id(t.recurring)})})),
+    accounts:list(raw.accounts,a=>({id:id(a.id),name:text(a.name,60),type:text(a.type,60),opening:num(a.opening??0)})),
+    vaults:list(raw.vaults,v=>({id:id(v.id),name:text(v.name,60),description:text(v.description),target:num(v.target)>0?v.target:bad(),deadline:v.deadline?day(v.deadline):''})),
+    recurring:list(raw.recurring,r=>({...movement(r),day:Math.min(31,Math.max(1,Math.trunc(num(r.day)))),next:day(r.next),paused:!!r.paused,...(r.failed&&{failed:day(r.failed)})})),
+    categories:list(raw.categories,c=>({id:id(c.id),type:one(c.type,['income','expense']),name:text(c.name,60),icon:Object.hasOwn(icons,c.icon)?c.icon:'tag'})),
+    budgets:list(raw.budgets,b=>({id:id(b.id),category:text(b.category,60),limit:num(b.limit)})),
+    goals:list(raw.goals,g=>({id:id(g.id),name:text(g.name,60),target:num(g.target),saved:num(g.saved??0)})),
+    removed:Object.fromEntries(Object.entries(raw.removed||{}).map(([k,v])=>[id(k),text(v,60)]))};
+}
+$('#backupSave').onclick=async()=>{
+  const name='copia-control-'+today()+'.json',body=JSON.stringify({app:'santander-control',version:1,date:today(),data:state}),file=new File([body],name,{type:'application/json'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);notify('Cópia guardada nas transferências.');
+};
+$('#backupLoad').onclick=()=>$('#backupFile').click();
+$('#backupFile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  try{
+    if(file.size>20000000)throw new Error('grande demais');
+    const copy=JSON.parse(await file.text());if(copy?.app!=='santander-control')throw new Error('outro ficheiro');
+    const next=cleanState(copy.data),count=(n,one,many)=>n+' '+(n===1?one:many),when=/^\d{4}-\d{2}-\d{2}$/.test(copy.date)?' de '+fmtDate(copy.date):'';
+    if(!confirm('Repor a cópia'+when+'?\n\nTem '+count(next.transactions.length,'movimento','movimentos')+', '+count(next.accounts.length,'conta','contas')+' e '+count(next.vaults.length,'cofre','cofres')+'.\n\nOs dados que estão agora na app ('+count(state.transactions.length,'movimento','movimentos')+') são substituídos.'))return;
+    state=next;save();notify('Cópia reposta.');runRecurring();
+  }catch{notify('Este ficheiro não é uma cópia válida desta app.')}
+};
+
 /* ---------- Instalar como app ---------- */
 let installEvent=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 function renderInstall(){
@@ -182,9 +219,9 @@ $('#pinPad').innerHTML=['1','2','3','4','5','6','7','8','9','','0','del'].map(k=
 $('#pinPad').addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(b)pinInput(b.dataset.key)});
 document.addEventListener('keydown',e=>{if(!pinMode)return;if(/^\d$/.test(e.key))pinInput(e.key);else if(e.key==='Backspace')pinInput('del');else if(e.key==='Escape'&&pinMode!=='unlock')hidePin();if(e.key!=='Tab'&&e.key!=='Enter'&&e.key!==' '){e.preventDefault();e.stopImmediatePropagation()}},true);
 $('#pinForgot').onclick=()=>{
-  if(!confirm('O PIN não pode ser recuperado. A única forma de entrar é apagar todos os dados guardados neste navegador: movimentos, contas e cofres.\n\nQueres continuar?'))return;
+  if(!confirm('O PIN não pode ser recuperado. A única forma de entrar é apagar todos os dados guardados neste navegador, de todas as contas: movimentos, contas e cofres.\n\nQueres continuar?'))return;
   if((prompt('Esta ação não pode ser desfeita. Escreve APAGAR para confirmar.')||'').trim().toUpperCase()!=='APAGAR')return;
-  localStorage.removeItem('santanderControl');localStorage.removeItem(PIN_KEY);state=newSeed();setupMonth();render();hidePin();notify('Dados apagados.');
+  Object.keys(localStorage).filter(k=>k===GUEST_KEY||k.startsWith(GUEST_KEY+':')).forEach(k=>localStorage.removeItem(k));localStorage.removeItem(PIN_KEY);state=newSeed();setupMonth();render();hidePin();notify('Dados apagados.');
 };
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){hiddenAt=Date.now();return}
