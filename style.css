@@ -114,3 +114,5 @@ body.dark{color-scheme:dark}body.dark .negative,body.dark .text-button,body.dark
 /* Avisos no fundo da Visão geral */
 .alerts{margin-top:16px}body.dark .month-select select{border:0;background:transparent}body.dark .month-select option{background:#202329}
 .demo-on .demo-bar{display:flex!important;overflow-anchor:none}
+/* Menu lateral com scroll próprio, separado da página */
+@media(min-width:761px){.privacy-note{margin-top:14px}.sidebar{position:sticky;top:0;align-self:flex-start;height:100vh;height:100dvh;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c5c9cf transparent}.sidebar>*{flex-shrink:0}body.dark .sidebar{scrollbar-color:#454b55 transparent}.demo-on .sidebar{top:44px;height:calc(100vh - 44px);height:calc(100dvh - 44px)}}

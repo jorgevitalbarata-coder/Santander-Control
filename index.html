@@ -9,7 +9,7 @@
     function setAppIcon(dark){const set=(id,url)=>{const el=document.getElementById(id);if(el.getAttribute("href")!==url)el.setAttribute("href",url)};set("appManifest",dark?"manifest.webmanifest":"manifest-light.webmanifest");set("appIcon",dark?"icons/icon-192.png?v=2":"icons/light-192.png?v=2");set("appTouchIcon",dark?"icons/apple-touch-icon.png?v=2":"icons/light-touch-icon.png?v=2")}
     try{const demo=sessionStorage.getItem("controlDemo")==="1";if(demo){document.documentElement.classList.add("demo-on");history.scrollRestoration="manual"}if(!demo&&localStorage.getItem("santanderControlPin"))document.documentElement.classList.add("locked");if(!demo&&location.protocol.startsWith("http")&&!localStorage.getItem("santanderControlUser"))document.documentElement.classList.add("signed-out");setAppIcon(localStorage.getItem("santanderControlTheme")==="dark")}catch{}
   </script>
-  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 <script>try{if(localStorage.getItem("santanderControlTheme")==="dark")document.body.classList.add("dark")}catch{}</script>
@@ -123,6 +123,6 @@
 </div>
 <div class="pin-screen" id="pinScreen" role="dialog" aria-modal="true" aria-labelledby="pinTitle"><div class="pin-box"><span class="pin-lock" data-icon="lock-keyhole"></span><h2 id="pinTitle">Introduz o PIN</h2><div class="pin-dots" id="pinDots" aria-hidden="true"></div><p id="pinMessage" role="status"></p><div class="pin-pad" id="pinPad"></div><button type="button" class="pin-link" id="pinCancel" hidden>Cancelar</button><button type="button" class="pin-link" id="pinForgot">Esqueci-me do PIN</button></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="demo.js?v=25"></script><script src="config.js?v=25"></script><script src="game.js?v=25"></script>
-<script src="planning.js?v=25"></script><script src="cloud.js?v=25"></script><script src="evolution.js?v=25"></script><script src="habits.js?v=25"></script><script src="smart.js?v=25"></script><script src="details.js?v=25"></script><script src="login.js?v=25"></script><script src="extras.js?v=25"></script>
+<script src="demo.js?v=26"></script><script src="config.js?v=26"></script><script src="game.js?v=26"></script>
+<script src="planning.js?v=26"></script><script src="cloud.js?v=26"></script><script src="evolution.js?v=26"></script><script src="habits.js?v=26"></script><script src="smart.js?v=26"></script><script src="details.js?v=26"></script><script src="login.js?v=26"></script><script src="extras.js?v=26"></script>
 </body></html>
