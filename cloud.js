@@ -25,7 +25,7 @@ function mergeList(base=[],local=[],remote=[],preferRemote){
 }
 function mergeStates(base,local,remote,preferRemote){
   const out={...remote};
-  for(const k of ['transactions','accounts','vaults','recurring','categories','budgets','goals','debts','wishes'])out[k]=mergeList(base[k],local[k],remote[k],preferRemote);
+  for(const k of ['transactions','accounts','vaults','recurring','categories','budgets','goals','debts','wishes','rules','templates','assets'])out[k]=mergeList(base[k],local[k],remote[k],preferRemote);
   out.currency=local.currency!==base.currency&&!preferRemote?local.currency:remote.currency||local.currency;
   /* Tema e PIN são da conta: valem em todos os dispositivos */
   for(const k of ['theme','pin']){const b=base[k],l=local[k],r=remote[k],v=same(l,b)?r:same(r,b)?l:preferRemote?r??l:l;if(v===undefined)delete out[k];else out[k]=v}

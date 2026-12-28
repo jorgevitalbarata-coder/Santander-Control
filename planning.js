@@ -1,5 +1,5 @@
 /* Contas, orçamentos, dívidas e passagem dos antigos objetivos para cofres */
-const DIALOGS=['accountBackdrop','budgetBackdrop','debtBackdrop','settleBackdrop','wishBackdrop','bulkBackdrop'];
+const DIALOGS=['accountBackdrop','budgetBackdrop','debtBackdrop','settleBackdrop','wishBackdrop','bulkBackdrop','tagBackdrop','ruleBackdrop','assetBackdrop'];
 const openDialog=id=>{$('#'+id).classList.add('open');$('#'+id).setAttribute('aria-hidden','false')};
 function closeDialogs(){DIALOGS.forEach(id=>{$('#'+id).classList.remove('open');$('#'+id).setAttribute('aria-hidden','true')})}
 document.addEventListener('click',e=>{if(e.target.closest('[data-close-dialog]')||DIALOGS.includes(e.target.id))closeDialogs()});

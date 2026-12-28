@@ -14,7 +14,7 @@ function renderSelection(){
 }
 function updateSelectBar(){
   const list=pickedMovements(),n=list.length;$('#selectCount').textContent=n===1?'1 selecionado':n+' selecionados';$('#selectAll').textContent=n===$$('#allRows [data-movement]').length?'Nenhum':'Todos';
-  $('#bulkVoid span:last-child').textContent=n&&list.every(t=>t.voided)?'Repor':'Anular';['bulkCategoryOpen','bulkVoid','bulkDelete'].forEach(id=>$('#'+id).disabled=!n);
+  $('#bulkVoid span:last-child').textContent=n&&list.every(t=>t.voided)?'Repor':'Anular';['bulkCategoryOpen','bulkTagOpen','bulkVoid','bulkDelete'].forEach(id=>$('#'+id).disabled=!n);
 }
 function togglePick(id){picked.has(id)?picked.delete(id):picked.add(id);const r=[...$$('#allRows [data-movement]')].find(x=>x.dataset.movement===id),on=picked.has(id);r?.classList.toggle('picked',on);if(r)r.querySelector('.row-check').checked=on;updateSelectBar()}
 /* Em modo de seleção, tocar numa linha escolhe-a. Corre antes dos outros cliques da linha. */
