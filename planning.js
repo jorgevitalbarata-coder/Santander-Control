@@ -52,7 +52,7 @@ function renderBudgets(){
   budgetLevels=now;budgetOwner=owner;
 }
 
-/* ---------- Devo / Devem-me ----------
+/* ---------- Acertos: eu devo e devem-me ----------
    Um pagamento ligado a um movimento (tx) vale o que o movimento valer: se for editado, anulado ou eliminado, a dívida acompanha. */
 let editingDebt=null,settling=null;
 const paymentAmount=p=>{if(!p.tx)return p.amount;const t=state.transactions.find(x=>x.id===p.tx);return t&&!t.voided?t.amount:0};
@@ -60,13 +60,13 @@ const debtPaid=d=>d.payments.reduce((s,p)=>s+cents(paymentAmount(p)),0),debtLeft
 function placeOptions(none){return (none?'<option value="">Não mexer no saldo</option>':'')+'<optgroup label="Contas">'+state.accounts.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('')+'</optgroup>'+(state.vaults.length?'<optgroup label="Cofres">'+state.vaults.map(v=>'<option value="'+v.id+'">'+esc(v.name)+'</option>').join('')+'</optgroup>':'')}
 /* Cria o movimento de dinheiro de uma dívida. Não conta como ganho nem despesa. Devolve null se o cofre não chega. */
 function debtMovement(place,moneyIn,amount,date,description){
-  const t={id:crypto.randomUUID(),description:description.slice(0,200),amount,date,type:'transfer',kind:moneyIn?'deposit':'withdraw',category:'Dívidas',from:moneyIn?null:place,to:moneyIn?place:null},short=vaultShort(t);
+  const t={id:crypto.randomUUID(),description:description.slice(0,200),amount,date,type:'transfer',kind:moneyIn?'deposit':'withdraw',category:'Acertos',from:moneyIn?null:place,to:moneyIn?place:null},short=vaultShort(t);
   if(short){notify('O cofre '+short.name+' só tem '+money(balance(short.id))+'.');return null}
   state.transactions.push(t);return t;
 }
 function updateDebtHint(){const owe=$('#debtDir').value==='owe';$('#debtPersonLabel').textContent=owe?'A quem deves?':'Quem te deve?';$('#debtPlaceLabel').textContent=owe?'Onde entrou o dinheiro que te emprestaram?':'De onde saiu o dinheiro que emprestaste?'}
 function openDebt(id,dir='owe'){
-  const d=state.debts.find(x=>x.id===id);editingDebt=d?.id||null;$('#debtForm').reset();$('#debtTitle').textContent=d?'Editar dívida':'Nova dívida';
+  const d=state.debts.find(x=>x.id===id);editingDebt=d?.id||null;$('#debtForm').reset();$('#debtTitle').textContent=d?'Editar acerto':'Novo acerto';
   $('#debtDir').value=d?.dir||dir;$('#debtDir').disabled=!!d;$('#debtPerson').value=d?.person||'';$('#debtDescription').value=d?.description||'';$('#debtAmount').value=d?.amount||'';$('#debtDate').value=d?.date||today();$('#debtDue').value=d?.due||'';
   $('#debtPlace').innerHTML=placeOptions(true);$('#debtPlaceField').hidden=!!d;updateDebtHint();openDialog('debtBackdrop');$('#debtPerson').focus();
 }
@@ -77,7 +77,7 @@ $('#debtForm').addEventListener('submit',e=>{
   if(d&&cents(amount)<debtPaid(d)){notify('Já foram pagos '+money(debtPaid(d)/100)+'. O valor não pode ser menor.');return}
   if(!d&&place&&!debtMovement(place,dir==='owe',amount,date,(dir==='owe'?'Emprestado por ':'Emprestado a ')+person))return;
   if(d)Object.assign(d,{person,amount,date,due,description});else state.debts.push({id:crypto.randomUUID(),dir,person,description,amount,date,due,payments:[]});
-  save();closeDialogs();notify(d?'Dívida atualizada.':'Dívida guardada.');
+  save();closeDialogs();notify(d?'Acerto atualizado.':'Acerto guardado.');
 });
 function openSettle(id){
   const d=state.debts.find(x=>x.id===id);if(!d)return;settling=id;$('#settleForm').reset();const owe=d.dir==='owe';
@@ -88,11 +88,11 @@ $('#settleForm').addEventListener('submit',e=>{
   e.preventDefault();const d=state.debts.find(x=>x.id===settling),amount=Number($('#settleAmount').value),date=$('#settleDate').value,place=$('#settlePlace').value;if(!d||!(amount>0)||!date)return;
   if(cents(amount)>cents(debtLeft(d))){notify('Só falta '+money(debtLeft(d))+'.');return}
   let tx;if(place){tx=debtMovement(place,d.dir==='owed',amount,date,(d.dir==='owe'?'Pago a ':'Recebido de ')+d.person);if(!tx)return}
-  d.payments.push({id:crypto.randomUUID(),date,amount,...(tx&&{tx:tx.id})});save();closeDialogs();notify(debtLeft(d)?'Registado. Ainda falta '+money(debtLeft(d))+'.':'Dívida saldada.');
+  d.payments.push({id:crypto.randomUUID(),date,amount,...(tx&&{tx:tx.id})});save();closeDialogs();notify(debtLeft(d)?'Registado. Ainda falta '+money(debtLeft(d))+'.':'Contas acertadas.');
 });
 function debtCard(d){
   const left=debtLeft(d),done=!left,pct=Math.min(100,debtPaid(d)/cents(d.amount)*100),late=!done&&d.due&&d.due<today(),payments=d.payments.filter(p=>paymentAmount(p));
-  return '<article class="debt-card'+(done?' done':'')+'"><div class="debt-top"><span class="avatar">'+esc([...d.person][0].toUpperCase())+'</span><div class="rec-text"><b>'+esc(d.person)+'</b><small>'+esc(d.description||'Sem descrição')+'</small></div><strong>'+(done?icon('check'):money(left))+'</strong></div>'+(payments.length||done?'<div class="progress"><span style="width:'+pct+'%;background:#14845b"></span></div>':'')+'<div class="budget-meta"><span>'+(done?'Saldada':payments.length?'Pago '+money(debtPaid(d)/100)+' de '+money(d.amount):'Desde '+fmtDate(d.date))+'</span><span class="'+(late?'negative':'')+'">'+(done?money(d.amount):d.due?(late?'Atrasada: ':'Até ')+fmtDate(d.due):'Sem prazo')+'</span></div>'+payments.map(p=>'<div class="debt-payment"><span>'+fmtDate(state.transactions.find(t=>t.id===p.tx)?.date||p.date)+'</span><span>'+money(paymentAmount(p))+'</span><button class="icon-action" data-payment-delete="'+d.id+' '+p.id+'" aria-label="Desfazer pagamento">'+icon('undo-2')+'</button></div>').join('')+'<div class="vault-actions">'+(done?'':'<button class="primary-button" data-debt-settle="'+d.id+'">'+(d.dir==='owe'?'Pagar':'Receber')+'</button>')+'<span class="spacer"></span><button class="icon-action" data-debt-edit="'+d.id+'" aria-label="Editar dívida">'+icon('pencil')+'</button><button class="icon-action" data-debt-delete="'+d.id+'" aria-label="Remover dívida">'+icon('trash-2')+'</button></div></article>';
+  return '<article class="debt-card'+(done?' done':'')+'"><div class="debt-top"><span class="avatar">'+esc([...d.person][0].toUpperCase())+'</span><div class="rec-text"><b>'+esc(d.person)+'</b><small>'+esc(d.description||'Sem descrição')+'</small></div><strong>'+(done?icon('check'):money(left))+'</strong></div>'+(payments.length||done?'<div class="progress"><span style="width:'+pct+'%;background:#14845b"></span></div>':'')+'<div class="budget-meta"><span>'+(done?'Acertado':payments.length?'Pago '+money(debtPaid(d)/100)+' de '+money(d.amount):'Desde '+fmtDate(d.date))+'</span><span class="'+(late?'negative':'')+'">'+(done?money(d.amount):d.due?(late?'Atrasado: ':'Até ')+fmtDate(d.due):'Sem prazo')+'</span></div>'+payments.map(p=>'<div class="debt-payment"><span>'+fmtDate(state.transactions.find(t=>t.id===p.tx)?.date||p.date)+'</span><span>'+money(paymentAmount(p))+'</span><button class="icon-action" data-payment-delete="'+d.id+' '+p.id+'" aria-label="Desfazer pagamento">'+icon('undo-2')+'</button></div>').join('')+'<div class="vault-actions">'+(done?'':'<button class="primary-button" data-debt-settle="'+d.id+'">'+(d.dir==='owe'?'Pagar':'Receber')+'</button>')+'<span class="spacer"></span><button class="icon-action" data-debt-edit="'+d.id+'" aria-label="Editar acerto">'+icon('pencil')+'</button><button class="icon-action" data-debt-delete="'+d.id+'" aria-label="Remover acerto">'+icon('trash-2')+'</button></div></article>';
 }
 function renderDebts(){
   const total=dir=>state.debts.filter(d=>d.dir===dir).reduce((s,d)=>s+cents(debtLeft(d)),0),owe=total('owe'),owed=total('owed'),net=owed-owe;
@@ -103,13 +103,15 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-budget-alert]'))navigate('orcamentos');
   const el=e.target.closest('[data-account-edit],[data-budget-edit],[data-debt-settle],[data-debt-edit],[data-debt-delete],[data-payment-delete],[data-new-debt]');if(!el)return;const d=el.dataset;
   if(d.accountEdit)openAccount(d.accountEdit);if(d.budgetEdit)openBudget(d.budgetEdit);if(d.newDebt)openDebt(null,d.newDebt);if(d.debtSettle)openSettle(d.debtSettle);if(d.debtEdit)openDebt(d.debtEdit);
-  if(d.debtDelete&&confirm('Remover esta dívida? Os movimentos já registados nas contas ficam como estão.')){state.debts=state.debts.filter(x=>x.id!==d.debtDelete);save();notify('Dívida removida.')}
+  if(d.debtDelete&&confirm('Remover este acerto? Os movimentos já registados nas contas ficam como estão.')){state.debts=state.debts.filter(x=>x.id!==d.debtDelete);save();notify('Acerto removido.')}
   if(d.paymentDelete){const [id,pid]=d.paymentDelete.split(' '),debt=state.debts.find(x=>x.id===id),p=debt?.payments.find(x=>x.id===pid);if(!p)return;if(p.tx)deleteMovement(p.tx);else if(confirm('Desfazer este pagamento?')){debt.payments=debt.payments.filter(x=>x!==p);save();notify('Pagamento desfeito.')}}
 });
 
 /* ---------- Objetivos antigos passam a cofres ----------
    O valor poupado sai da conta principal se lá houver que chegue. Se não, entra como depósito. */
 function convertGoals(){
+  /* Nome antigo da categoria destes movimentos */
+  const renamed=state.transactions.filter(t=>t.kind&&t.category==='Dívidas');if(renamed.length){renamed.forEach(t=>t.category='Acertos');save()}
   if(!state.goals?.length)return;const main=state.accounts[0],n=state.goals.length;
   state.goals.forEach(g=>{
     if(!state.vaults.some(v=>v.id===g.id))state.vaults.push({id:g.id,name:g.name,description:'',target:g.target,deadline:/^\d{4}-\d{2}-\d{2}$/.test(g.deadline||'')?g.deadline:''});

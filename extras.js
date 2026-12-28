@@ -110,7 +110,7 @@ $('#categoryBackdrop').addEventListener('click',e=>{
 });
 $('#categoryForm').addEventListener('submit',e=>{
   e.preventDefault();const name=$('#categoryName').value.trim(),old=state.categories.find(c=>c.id===editingCategory);if(!name)return;
-  const taken=[...CATEGORIES.expense,...CATEGORIES.income,'Transferência','Depósito','Levantamento','Dívidas',...state.categories.filter(c=>c!==old).map(c=>c.name)];
+  const taken=[...CATEGORIES.expense,...CATEGORIES.income,'Transferência','Depósito','Levantamento','Dívidas','Acertos',...state.categories.filter(c=>c!==old).map(c=>c.name)];
   if(taken.some(n=>n.toLowerCase()===name.toLowerCase())){notify('Já existe uma categoria com esse nome.');return}
   if(old){[...state.transactions,...state.recurring,...state.budgets].forEach(t=>{if(t.category===old.name)t.category=name});Object.assign(old,{name,icon:catPickIcon})}
   else state.categories.push({id:crypto.randomUUID(),type:$('#categoryType').value,name,icon:catPickIcon});
