@@ -162,7 +162,7 @@ $('#backupFile').onchange=async e=>{
     const copy=JSON.parse(await file.text());if(copy?.app!=='santander-control')throw new Error('outro ficheiro');
     const next=cleanState(copy.data),count=(n,one,many)=>n+' '+(n===1?one:many),when=/^\d{4}-\d{2}-\d{2}$/.test(copy.date)?' de '+fmtDate(copy.date):'';
     if(!confirm('Repor a cópia'+when+'?\n\nTem '+count(next.transactions.length,'movimento','movimentos')+', '+count(next.accounts.length,'conta','contas')+' e '+count(next.vaults.length,'cofre','cofres')+'.\n\nOs dados que estão agora na app ('+count(state.transactions.length,'movimento','movimentos')+') são substituídos.'))return;
-    state={...next,theme:state.theme,pin:state.pin};save();notify('Cópia reposta.');runRecurring();
+    state={...next,theme:state.theme,pin:state.pin};cheerLevels=null;save();notify('Cópia reposta.');runRecurring();
   }catch{notify('Este ficheiro não é uma cópia válida desta app.')}
 };
 

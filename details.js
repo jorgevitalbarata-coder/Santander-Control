@@ -86,4 +86,4 @@ function renderInsights(){
 /* ---------- Modo demonstração ---------- */
 $('#demoStart').onclick=()=>{if(demo){stopDemo();return}if(!startDemo())notify('Este navegador não deixa abrir a demonstração.')};$('#demoExit').onclick=stopDemo;
 if(demo){document.body.classList.add('demo');$('#demoBar').hidden=false;$('#demoStart').textContent='Sair da demonstração';$('#demoInfo').textContent='Está ligado. Os dados são inventados e desaparecem ao saíres.'}
-function renderDetails(){renderRefunds();renderInsights()}
+function renderDetails(){renderRefunds();renderInsights();checkCheers()}

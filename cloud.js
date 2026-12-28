@@ -50,7 +50,7 @@ function adoptSettings(){
 }
 const PIN_RESET='santanderControlPinReset'; /* conta que se esqueceu do PIN: é retirado depois de entrar com o Google */
 function applyCloud(next){
-  state={...newSeed(),...next};budgetLevels=null;adoptSettings();store.setItem(dataKey(),JSON.stringify(state));setupMonth();render();
+  state={...newSeed(),...next};budgetLevels=null;cheerLevels=null;adoptSettings();store.setItem(dataKey(),JSON.stringify(state));setupMonth();render();
 }
 async function cloudRun(id){
   await appLoaded;await authReady;const table=()=>authClient.from('santander_control_data');

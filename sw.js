@@ -1,6 +1,6 @@
 /* Faz a app abrir sem internet. Com internet usa sempre a versão mais recente do site. */
-const CACHE='control-v11';
-const FILES=['./','style.css','config.js','game.js','planning.js','cloud.js','evolution.js','habits.js','smart.js','demo.js','details.js','login.js','icons/google.svg','extras.js','manifest.webmanifest','manifest-light.webmanifest','santander-control-logo.png','santander-control-logo-dark.png','icons/icon-192.png','icons/light-192.png'];
+const CACHE='control-v12';
+const FILES=['./','style.css','config.js','game.js','planning.js','cloud.js','evolution.js','habits.js','smart.js','demo.js','details.js','celebrate.js','login.js','icons/google.svg','extras.js','manifest.webmanifest','manifest-light.webmanifest','santander-control-logo.png','santander-control-logo-dark.png','icons/icon-192.png','icons/light-192.png'];
 const LIBS=['https://cdn.jsdelivr.net','https://fonts.googleapis.com','https://fonts.gstatic.com'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll([...new Set(FILES)])).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
