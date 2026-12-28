@@ -36,6 +36,7 @@ function nextMonth(iso,day){
   return isoDate(new Date(y,m,Math.min(day,last)));
 }
 function runRecurring(){
+  if(cloudPending())return; /* espera pelos dados da conta, para não repetir o que outro dispositivo já registou */
   convertGoals();
   let made=0,changed=false;const failed=[];
   state.recurring.forEach(r=>{
@@ -221,9 +222,9 @@ $('#pinPad').innerHTML=['1','2','3','4','5','6','7','8','9','','0','del'].map(k=
 $('#pinPad').addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(b)pinInput(b.dataset.key)});
 document.addEventListener('keydown',e=>{if(!pinMode)return;if(/^\d$/.test(e.key))pinInput(e.key);else if(e.key==='Backspace')pinInput('del');else if(e.key==='Escape'&&pinMode!=='unlock')hidePin();if(e.key!=='Tab'&&e.key!=='Enter'&&e.key!==' '){e.preventDefault();e.stopImmediatePropagation()}},true);
 $('#pinForgot').onclick=()=>{
-  if(!confirm('O PIN não pode ser recuperado. A única forma de entrar é apagar todos os dados guardados neste navegador, de todas as contas: movimentos, contas e cofres.\n\nQueres continuar?'))return;
+  if(!confirm('O PIN não pode ser recuperado. A única forma de entrar é limpar a app neste navegador e terminar a sessão.\n\nO que já está guardado na tua conta Google volta quando entrares. O que registaste sem sessão, ou ainda não foi guardado, perde-se.\n\nQueres continuar?'))return;
   if((prompt('Esta ação não pode ser desfeita. Escreve APAGAR para confirmar.')||'').trim().toUpperCase()!=='APAGAR')return;
-  Object.keys(localStorage).filter(k=>k===GUEST_KEY||k.startsWith(GUEST_KEY+':')).forEach(k=>localStorage.removeItem(k));localStorage.removeItem(PIN_KEY);state=newSeed();setupMonth();render();hidePin();notify('Dados apagados.');
+  Object.keys(localStorage).filter(k=>k===GUEST_KEY||k.startsWith(GUEST_KEY+':')||k.startsWith(META_KEY(''))).forEach(k=>localStorage.removeItem(k));localStorage.removeItem(PIN_KEY);dropSession();localStorage.removeItem(USER_KEY);location.reload();
 };
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){hiddenAt=Date.now();return}
