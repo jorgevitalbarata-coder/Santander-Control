@@ -6,9 +6,9 @@ function fillModal(t){
   setType(t.type);
   $('#description').value=t.description;$('#amount').value=t.amount;
   if(t.type==='transfer'){
-    $('#transferKind').value=isDeposit(t)?'deposit':'transfer';updateTransferKind();
+    $('#transferKind').value=t.kind||'transfer';updateTransferKind();
     if(!isDeposit(t))$('#fromPlace').value=t.from;
-    $('#toPlace').value=t.to;
+    if(!isWithdraw(t))$('#toPlace').value=t.to;
   }else{
     if(!categoriesOf(t.type).includes(t.category))$('#category').add(new Option(t.category));
     $('#category').value=t.category;renderCategoryPicker();
@@ -36,6 +36,7 @@ function nextMonth(iso,day){
   return isoDate(new Date(y,m,Math.min(day,last)));
 }
 function runRecurring(){
+  convertGoals();
   let made=0,changed=false;const failed=[];
   state.recurring.forEach(r=>{
     if(r.paused)return;
@@ -109,7 +110,7 @@ $('#categoryBackdrop').addEventListener('click',e=>{
 });
 $('#categoryForm').addEventListener('submit',e=>{
   e.preventDefault();const name=$('#categoryName').value.trim(),old=state.categories.find(c=>c.id===editingCategory);if(!name)return;
-  const taken=[...CATEGORIES.expense,...CATEGORIES.income,'Transferência','Depósito',...state.categories.filter(c=>c!==old).map(c=>c.name)];
+  const taken=[...CATEGORIES.expense,...CATEGORIES.income,'Transferência','Depósito','Levantamento','Dívidas',...state.categories.filter(c=>c!==old).map(c=>c.name)];
   if(taken.some(n=>n.toLowerCase()===name.toLowerCase())){notify('Já existe uma categoria com esse nome.');return}
   if(old){[...state.transactions,...state.recurring,...state.budgets].forEach(t=>{if(t.category===old.name)t.category=name});Object.assign(old,{name,icon:catPickIcon})}
   else state.categories.push({id:crypto.randomUUID(),type:$('#categoryType').value,name,icon:catPickIcon});
@@ -131,15 +132,16 @@ function cleanState(raw){
   const list=(x,f)=>x===undefined?[]:Array.isArray(x)&&x.length<=50000?x.map(f):bad();
   if(!raw||typeof raw!=='object'||!Array.isArray(raw.transactions)||!Array.isArray(raw.accounts))bad();
   const movement=t=>{const o={id:id(t.id),description:text(t.description),amount:num(t.amount),type:one(t.type,['income','expense','transfer']),category:text(t.category,60)};if(o.amount<=0)bad();
-    if(o.type==='transfer'){if(t.kind==='deposit'){o.kind='deposit';o.from=null}else o.from=id(t.from);o.to=id(t.to)}else o.account=id(t.account);return o};
+    if(o.type==='transfer'){if(t.kind)o.kind=one(t.kind,['deposit','withdraw']);o.from=t.kind==='deposit'?null:id(t.from);o.to=t.kind==='withdraw'?null:id(t.to)}else o.account=id(t.account);return o};
   return {...newSeed(),v:2,currency:one(raw.currency||'EUR',['EUR','USD','GBP']),
     transactions:list(raw.transactions,t=>({...movement(t),date:day(t.date),...(t.voided&&{voided:true}),...(t.group&&{group:id(t.group)}),...(t.recurring&&{recurring:id(t.recurring)})})),
-    accounts:list(raw.accounts,a=>({id:id(a.id),name:text(a.name,60),type:text(a.type,60),opening:num(a.opening??0)})),
+    accounts:list(raw.accounts,a=>({id:id(a.id),name:text(a.name,60),type:text(a.type,60),opening:num(a.opening??0),...(Object.hasOwn(icons,a.icon||'')&&{icon:a.icon})})),
     vaults:list(raw.vaults,v=>({id:id(v.id),name:text(v.name,60),description:text(v.description),target:num(v.target)>0?v.target:bad(),deadline:v.deadline?day(v.deadline):''})),
     recurring:list(raw.recurring,r=>({...movement(r),day:Math.min(31,Math.max(1,Math.trunc(num(r.day)))),next:day(r.next),paused:!!r.paused,...(r.failed&&{failed:day(r.failed)})})),
     categories:list(raw.categories,c=>({id:id(c.id),type:one(c.type,['income','expense']),name:text(c.name,60),icon:Object.hasOwn(icons,c.icon)?c.icon:'tag'})),
     budgets:list(raw.budgets,b=>({id:id(b.id),category:text(b.category,60),limit:num(b.limit)})),
     goals:list(raw.goals,g=>({id:id(g.id),name:text(g.name,60),target:num(g.target),saved:num(g.saved??0)})),
+    debts:list(raw.debts,d=>({id:id(d.id),dir:one(d.dir,['owe','owed']),person:text(d.person,60),description:text(d.description),amount:num(d.amount)>0?d.amount:bad(),date:day(d.date),due:d.due?day(d.due):'',payments:list(d.payments,p=>({id:id(p.id),date:day(p.date),amount:num(p.amount),...(p.tx&&{tx:id(p.tx)})}))})),
     removed:Object.fromEntries(Object.entries(raw.removed||{}).map(([k,v])=>[id(k),text(v,60)]))};
 }
 $('#backupSave').onclick=async()=>{
@@ -228,7 +230,7 @@ document.addEventListener('visibilitychange',()=>{
   if(readPin()&&!pinMode&&hiddenAt&&Date.now()-hiddenAt>60000)showPin('unlock');
   runRecurring();
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCategory()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCategory();closeDialogs()}});
 
-function renderExtras(){renderRecurring();renderCompare();renderCustomCategories()}
+function renderExtras(){renderPlanning();renderRecurring();renderCompare();renderCustomCategories()}
 render();renderInstall();renderPinSetting();if(readPin())showPin('unlock');runRecurring();
