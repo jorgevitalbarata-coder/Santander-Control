@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#ec0000"><meta name="description" content="Santander Control — gestor financeiro pessoal.">
   <title>Santander Control</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="Control">
   <script>try{if(localStorage.getItem("santanderControlPin"))document.documentElement.classList.add("locked")}catch{}</script>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <div class="app-shell">
@@ -73,6 +73,6 @@
 <div class="modal-backdrop" id="categoryBackdrop" aria-hidden="true"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="categoryTitle"><div class="modal-heading"><div><div class="eyebrow">CATEGORIAS</div><h2 id="categoryTitle">Nova categoria</h2></div><button class="close-button" id="closeCategory" aria-label="Fechar" data-icon="x"></button></div><form id="categoryForm"><div class="form-row"><label>Nome<input id="categoryName" required maxlength="24" placeholder="Ex.: Ginásio"></label><label>Tipo<select id="categoryType"><option value="expense">Despesa</option><option value="income">Ganho</option></select></label></div><div class="pick-label">Símbolo</div><div class="picker" id="iconPicker"></div><div class="modal-actions"><button type="button" class="outline-button" id="cancelCategory">Cancelar</button><button class="primary-button" type="submit">Guardar categoria</button></div></form></section></div>
 <div class="pin-screen" id="pinScreen" role="dialog" aria-modal="true" aria-labelledby="pinTitle"><div class="pin-box"><span class="pin-lock" data-icon="lock-keyhole"></span><h2 id="pinTitle">Introduz o PIN</h2><div class="pin-dots" id="pinDots" aria-hidden="true"></div><p id="pinMessage" role="status"></p><div class="pin-pad" id="pinPad"></div><button type="button" class="pin-link" id="pinCancel" hidden>Cancelar</button><button type="button" class="pin-link" id="pinForgot">Esqueci-me do PIN</button></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="config.js?v=11"></script><script src="game.js?v=11"></script>
-<script src="extras.js?v=11"></script>
+<script src="config.js?v=12"></script><script src="game.js?v=12"></script>
+<script src="extras.js?v=12"></script>
 </body></html>
