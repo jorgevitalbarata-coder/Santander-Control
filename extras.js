@@ -1,6 +1,5 @@
 /* Recorrentes, edição, comparação de meses, categorias, instalação e PIN */
 const PICK_ICONS=["coffee", "dumbbell", "plane", "dog", "cat", "baby", "gamepad-2", "music", "guitar", "tv", "smartphone", "wifi", "fuel", "bus", "bike", "shirt", "book-open", "pill", "scissors", "wrench", "sofa", "pizza", "beer", "ticket", "shopping-cart", "credit-card", "hand-heart", "sprout", "tag"];
-const PICK_COLORS=['#e5484d','#e8730c','#d19a00','#3f9a4a','#12908a','#2f7de1','#6a5ae0','#a144c9','#d6409f','#7d8590'];
 
 /* ---------- Editar movimento ---------- */
 function fillModal(t){
@@ -12,7 +11,7 @@ function fillModal(t){
     $('#toPlace').value=t.to;
   }else{
     if(!categoriesOf(t.type).includes(t.category))$('#category').add(new Option(t.category));
-    $('#category').value=t.category;
+    $('#category').value=t.category;renderCategoryPicker();
     const inVault=state.vaults.some(v=>v.id===t.account);
     $('#account').value=inVault?'vault':t.account;fillVaultChoice(inVault?t.account:'');
   }
@@ -24,6 +23,8 @@ function editMovement(id){
   openModal();fillModal(t);editing={mode:'tx',id};
   $('#date').value=t.date;$('#repeatField').hidden=true;$('#modalTitle').textContent='Editar movimento';$('#movementSave').textContent='Guardar alterações';
 }
+
+$('#categoryPicker').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(!b)return;$('#category').value=b.dataset.category;$$('#categoryPicker .cat-option').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})});
 
 /* ---------- Movimentos recorrentes ---------- */
 function nextMonth(iso,day){
@@ -51,7 +52,7 @@ function runRecurring(){
 function renderRecurring(){
   const on=state.recurring.filter(r=>!r.paused),sum=type=>on.filter(r=>r.type===type).reduce((s,r)=>s+r.amount,0);
   $('#recurringSummary').innerHTML='<article class="summary-card"><span class="muted">Ganhos por mês</span><div class="money dark">'+money(sum('income'))+'</div></article><article class="summary-card"><span class="muted">Despesas por mês</span><div class="money dark">'+money(sum('expense'))+'</div></article><article class="summary-card"><span class="muted">Fica por mês</span><div class="money dark">'+money(sum('income')-sum('expense'))+'</div></article>';
-  $('#recurringList').innerHTML=[...state.recurring].sort((a,b)=>a.paused-b.paused||a.next.localeCompare(b.next)).map(r=>'<div class="rec-row'+(r.paused?' paused':'')+'"><span class="movement-icon'+(r.type==='income'||isDeposit(r)?' income':r.type==='transfer'?' transfer':'')+'"'+catStyle(r.category)+'>'+icon(movementIcon(r))+'</span><div class="rec-text"><b>'+esc(r.description)+'</b><small>'+esc(accountLabel(r))+' · '+(r.paused?'Em pausa':'Dia '+r.day+' · Próximo: '+fmtDate(r.next))+'</small>'+(r.failed?'<small class="rec-failed">Falhou em '+fmtDate(r.failed)+' por falta de saldo no cofre.</small>':'')+'</div><span class="rec-amount '+(r.type==='income'||isDeposit(r)?'amount-income':'amount-expense')+'">'+signedMoney(r)+'</span><div class="rec-actions"><button class="icon-action" data-rec-toggle="'+r.id+'" aria-label="'+(r.paused?'Retomar':'Pausar')+'">'+icon(r.paused?'play':'pause')+'</button><button class="icon-action" data-rec-edit="'+r.id+'" aria-label="Editar">'+icon('pencil')+'</button><button class="icon-action" data-rec-delete="'+r.id+'" aria-label="Remover">'+icon('trash-2')+'</button></div></div>').join('')||'<div class="empty-small">Ainda não tens movimentos recorrentes. Adiciona o salário, a renda ou uma subscrição.</div>';
+  $('#recurringList').innerHTML=[...state.recurring].sort((a,b)=>a.paused-b.paused||a.next.localeCompare(b.next)).map(r=>'<div class="rec-row'+(r.paused?' paused':'')+'"><span class="movement-icon'+(r.type==='income'||isDeposit(r)?' income':r.type==='transfer'?' transfer':'')+'">'+icon(movementIcon(r))+'</span><div class="rec-text"><b>'+esc(r.description)+'</b><small>'+esc(accountLabel(r))+' · '+(r.paused?'Em pausa':'Dia '+r.day+' · Próximo: '+fmtDate(r.next))+'</small>'+(r.failed?'<small class="rec-failed">Falhou em '+fmtDate(r.failed)+' por falta de saldo no cofre.</small>':'')+'</div><span class="rec-amount '+(r.type==='income'||isDeposit(r)?'amount-income':'amount-expense')+'">'+signedMoney(r)+'</span><div class="rec-actions"><button class="icon-action" data-rec-toggle="'+r.id+'" aria-label="'+(r.paused?'Retomar':'Pausar')+'">'+icon(r.paused?'play':'pause')+'</button><button class="icon-action" data-rec-edit="'+r.id+'" aria-label="Editar">'+icon('pencil')+'</button><button class="icon-action" data-rec-delete="'+r.id+'" aria-label="Remover">'+icon('trash-2')+'</button></div></div>').join('')||'<div class="empty-small">Ainda não tens movimentos recorrentes. Adiciona o salário, a renda ou uma subscrição.</div>';
 }
 $('#addRecurring').onclick=()=>{openModal();$('#repeat').checked=true};
 document.addEventListener('click',e=>{
@@ -73,7 +74,7 @@ function renderCompare(){
   const pick=m=>active().filter(t=>t.date.slice(0,7)===m&&t.date.slice(8)<=limit),ta=pick(a),tb=pick(b);
   const sum=(l,type,cat)=>l.filter(t=>t.type===type&&(!cat||t.category===cat)).reduce((s,t)=>s+t.amount,0);
   $('#compareNote').textContent=a===b?'Escolhe dois meses diferentes.':partial?'O mês atual ainda não acabou, por isso comparo só até ao dia '+Number(limit)+' nos dois meses.':'Comparação dos meses completos.';
-  const line=(name,type,cat)=>{const x=sum(ta,type,cat),y=sum(tb,type,cat),d=cents(x)-cents(y),good=type==='income'?d>0:d<0;return {name,cat,d,html:'<tr'+(cat?'':' class="compare-total"')+'><td>'+(cat?'<span class="compare-cat"><span class="movement-icon"'+catStyle(cat)+'>'+icon(catIcon(cat))+'</span>'+esc(name)+'</span>':name)+'</td><td class="right">'+money(x)+'</td><td class="right">'+money(y)+'</td><td class="right '+(d===0?'':good?'positive':'negative')+'">'+(d===0?'=':(d>0?'+':'−')+money(Math.abs(d)/100))+'</td></tr>'}};
+  const line=(name,type,cat)=>{const x=sum(ta,type,cat),y=sum(tb,type,cat),d=cents(x)-cents(y),good=type==='income'?d>0:d<0;return {name,cat,d,html:'<tr'+(cat?'':' class="compare-total"')+'><td>'+(cat?'<span class="compare-cat"><span class="movement-icon">'+icon(catIcon(cat))+'</span>'+esc(name)+'</span>':name)+'</td><td class="right">'+money(x)+'</td><td class="right">'+money(y)+'</td><td class="right '+(d===0?'':good?'positive':'negative')+'">'+(d===0?'=':(d>0?'+':'−')+money(Math.abs(d)/100))+'</td></tr>'}};
   const cats=[...new Set([...ta,...tb].filter(t=>t.type==='expense').map(t=>t.category))].map(c=>line(c,'expense',c)).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)),total=line('Despesas','expense'),up=cats.filter(c=>c.d>0)[0];
   $('#compareText').innerHTML=a===b||!(ta.length||tb.length)?'Ainda não há movimentos suficientes para comparar.':(total.d===0?'Gastaste o mesmo nos dois meses.':'Em '+monthName(a)+' gastaste <b>'+money(Math.abs(total.d)/100)+(total.d>0?' a mais':' a menos')+'</b> do que em '+monthName(b)+'.')+(up?' A maior subida foi em <b>'+esc(up.name)+'</b>: +'+money(up.d/100)+'.':'');
   $('#compareHeadA').textContent=monthName(a).toUpperCase();$('#compareHeadB').textContent=monthName(b).toUpperCase();
@@ -82,41 +83,39 @@ function renderCompare(){
 $('#compareA').onchange=renderCompare;$('#compareB').onchange=renderCompare;
 
 /* ---------- Categorias ---------- */
-let editingCategory=null,catPickIcon='tag',catPickColor=PICK_COLORS[5];
+let editingCategory=null,catPickIcon='tag';
 function renderCustomCategories(){
-  $('#categoryList').innerHTML=state.categories.map(c=>'<div class="rec-row"><span class="movement-icon"'+catStyle(c.name)+'>'+icon(c.icon)+'</span><div class="rec-text"><b>'+esc(c.name)+'</b><small>'+(c.type==='income'?'Ganho':'Despesa')+'</small></div><div class="rec-actions"><button class="icon-action" data-cat-edit="'+c.id+'" aria-label="Editar categoria">'+icon('pencil')+'</button><button class="icon-action" data-cat-delete="'+c.id+'" aria-label="Remover categoria">'+icon('trash-2')+'</button></div></div>').join('')||'<div class="empty-small">Ainda não criaste categorias.</div>';
+  $('#categoryList').innerHTML=state.categories.map(c=>'<div class="rec-row"><span class="movement-icon">'+icon(c.icon)+'</span><div class="rec-text"><b>'+esc(c.name)+'</b><small>'+(c.type==='income'?'Ganho':'Despesa')+'</small></div><div class="rec-actions"><button class="icon-action" data-cat-edit="'+c.id+'" aria-label="Editar categoria">'+icon('pencil')+'</button><button class="icon-action" data-cat-delete="'+c.id+'" aria-label="Remover categoria">'+icon('trash-2')+'</button></div></div>').join('')||'<div class="empty-small">Ainda não criaste categorias.</div>';
 }
 function renderPickers(){
   $('#iconPicker').innerHTML=PICK_ICONS.map(n=>'<button type="button" class="pick'+(n===catPickIcon?' on':'')+'" data-pick-icon="'+n+'" aria-label="'+n+'" aria-pressed="'+(n===catPickIcon)+'">'+icon(n)+'</button>').join('');
-  $('#colorPicker').innerHTML=PICK_COLORS.map(c=>'<button type="button" class="pick color'+(c===catPickColor?' on':'')+'" data-pick-color="'+c+'" style="--c:'+c+'" aria-label="Cor '+c+'" aria-pressed="'+(c===catPickColor)+'"></button>').join('');
-  $('#categoryForm').style.setProperty('--pick',catPickColor);
 }
 function openCategory(id){
   const c=state.categories.find(x=>x.id===id);editingCategory=c?.id||null;$('#categoryForm').reset();
   $('#categoryTitle').textContent=c?'Editar categoria':'Nova categoria';$('#categoryType').disabled=!!c;
-  $('#categoryName').value=c?.name||'';$('#categoryType').value=c?.type||'expense';catPickIcon=c?.icon||'tag';catPickColor=c?.color||PICK_COLORS[5];renderPickers();
+  $('#categoryName').value=c?.name||'';$('#categoryType').value=c?.type||'expense';catPickIcon=c?.icon||'tag';renderPickers();
   $('#categoryBackdrop').classList.add('open');$('#categoryBackdrop').setAttribute('aria-hidden','false');$('#categoryName').focus();
 }
 function closeCategory(){$('#categoryBackdrop').classList.remove('open');$('#categoryBackdrop').setAttribute('aria-hidden','true')}
 $('#addCategory').onclick=()=>openCategory();$('#closeCategory').onclick=closeCategory;$('#cancelCategory').onclick=closeCategory;
 $('#categoryBackdrop').addEventListener('click',e=>{
   if(e.target.id==='categoryBackdrop')closeCategory();
-  const b=e.target.closest('[data-pick-icon],[data-pick-color]');if(!b)return;
-  if(b.dataset.pickIcon)catPickIcon=b.dataset.pickIcon;else catPickColor=b.dataset.pickColor;renderPickers();
+  const b=e.target.closest('[data-pick-icon]');if(!b)return;
+  catPickIcon=b.dataset.pickIcon;renderPickers();
 });
 $('#categoryForm').addEventListener('submit',e=>{
   e.preventDefault();const name=$('#categoryName').value.trim(),old=state.categories.find(c=>c.id===editingCategory);if(!name)return;
   const taken=[...CATEGORIES.expense,...CATEGORIES.income,'Transferência','Depósito',...state.categories.filter(c=>c!==old).map(c=>c.name)];
   if(taken.some(n=>n.toLowerCase()===name.toLowerCase())){notify('Já existe uma categoria com esse nome.');return}
-  if(old){[...state.transactions,...state.recurring,...state.budgets].forEach(t=>{if(t.category===old.name)t.category=name});Object.assign(old,{name,icon:catPickIcon,color:catPickColor})}
-  else state.categories.push({id:crypto.randomUUID(),type:$('#categoryType').value,name,icon:catPickIcon,color:catPickColor});
+  if(old){[...state.transactions,...state.recurring,...state.budgets].forEach(t=>{if(t.category===old.name)t.category=name});Object.assign(old,{name,icon:catPickIcon})}
+  else state.categories.push({id:crypto.randomUUID(),type:$('#categoryType').value,name,icon:catPickIcon});
   save();closeCategory();notify(old?'Categoria atualizada.':'Categoria criada.');
 });
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-cat-edit],[data-cat-delete]');if(!el)return;
   if(el.dataset.catEdit){openCategory(el.dataset.catEdit);return}
   const c=state.categories.find(x=>x.id===el.dataset.catDelete);
-  if(c&&confirm('Remover a categoria '+c.name+'? Os movimentos que a usam mantêm o nome, mas perdem a cor e o símbolo.')){state.categories=state.categories.filter(x=>x!==c);save();notify('Categoria removida.')}
+  if(c&&confirm('Remover a categoria '+c.name+'? Os movimentos que a usam mantêm o nome, mas perdem o símbolo.')){state.categories=state.categories.filter(x=>x!==c);save();notify('Categoria removida.')}
 });
 
 /* ---------- Instalar como app ---------- */
