@@ -25,14 +25,16 @@ function mergeList(base=[],local=[],remote=[],preferRemote){
 }
 function mergeStates(base,local,remote,preferRemote){
   const out={...remote};
-  for(const k of ['transactions','accounts','vaults','recurring','categories','budgets','goals','debts','wishes','rules','templates','assets'])out[k]=mergeList(base[k],local[k],remote[k],preferRemote);
+  for(const k of ['transactions','accounts','vaults','recurring','categories','budgets','goals','debts','wishes','rules','templates','assets','pots'])out[k]=mergeList(base[k],local[k],remote[k],preferRemote);
   out.currency=local.currency!==base.currency&&!preferRemote?local.currency:remote.currency||local.currency;
-  /* Tema e PIN são da conta: valem em todos os dispositivos */
-  for(const k of ['theme','pin']){const b=base[k],l=local[k],r=remote[k],v=same(l,b)?r:same(r,b)?l:preferRemote?r??l:l;if(v===undefined)delete out[k];else out[k]=v}
+  /* Tema, PIN e distribuição automática são da conta: valem em todos os dispositivos */
+  for(const k of ['theme','pin','autoSplit']){const b=base[k],l=local[k],r=remote[k],v=same(l,b)?r:same(r,b)?l:preferRemote?r??l:l;if(v===undefined)delete out[k];else out[k]=v}
   out.removed={...remote.removed,...local.removed};out.v=Math.max(local.v||2,remote.v||2);
   /* Uma conta apagada num lado mas usada no outro volta a aparecer */
-  const used=new Set([...out.transactions,...out.recurring].flatMap(t=>[t.account,t.from,t.to]));
+  const used=new Set([...out.transactions,...out.recurring].flatMap(t=>[t.account,t.from,t.to,...(t.pots||[]).map(p=>p.id)]));
   for(const a of [...remote.accounts,...local.accounts,...(base.accounts||[])])if(used.has(a.id)&&!out.accounts.some(x=>x.id===a.id))out.accounts.push(a);
+  /* Um pote retirado num lado mas com dinheiro novo no outro volta, sem percentagem, para o total não passar dos 100% */
+  for(const p of [...(remote.pots||[]),...(local.pots||[]),...(base.pots||[])])if(used.has(p.id)&&!out.pots.some(x=>x.id===p.id))out.pots.push({...p,pct:0});
   if(!out.accounts.length)out.accounts=remote.accounts.length?remote.accounts:local.accounts;
   return out;
 }

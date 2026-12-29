@@ -30,7 +30,7 @@ const templateReady=t=>(t.type==='transfer'?[t.from,t.to]:[t.account]).every(pla
 const templateChip=(t,attr)=>'<button type="button" class="template-chip" '+attr+'="'+t.id+'">'+icon(movementIcon(t))+'<span>'+esc(t.description)+'</span><b>'+signedMoney(t)+'</b></button>';
 function saveTemplate(id){
   const t=state.transactions.find(m=>m.id===id);if(!t)return;if(!templateReady(t)){notify('Não dá: o cofre deste movimento já foi removido.');return}
-  const {id:_,date,voided,group,recurring,refundOf,refundExpected,...data}=t;if(state.templates.some(x=>{const {id:y,...rest}=x;return same(rest,data)})){notify('Já tens este modelo.');return}
+  const {id:_,date,voided,group,recurring,refundOf,refundExpected,pots,...data}=t;if(state.templates.some(x=>{const {id:y,...rest}=x;return same(rest,data)})){notify('Já tens este modelo.');return}
   state.templates.push({...data,id:crypto.randomUUID()});save();notify('Modelo guardado. Está no Registo rápido, em Novo movimento.');
 }
 /* Registo rápido, dentro de Novo movimento: mostra 2 modelos e o resto em "Ver mais" */
@@ -78,10 +78,10 @@ $('#assetForm').addEventListener('submit',e=>{
 });
 function renderWorth(){
   const debts=dir=>state.debts.filter(d=>d.dir===dir).reduce((s,d)=>s+cents(debtLeft(d)),0),items=kind=>state.assets.filter(a=>a.kind===kind),sum=l=>l.reduce((s,a)=>s+cents(a.value),0);
-  const accounts=state.accounts.reduce((s,a)=>s+cents(balance(a.id)),0),vaults=cents(vaultTotal()),owed=debts('owed'),owe=debts('owe'),assets=sum(items('asset')),loans=sum(items('liability')),have=accounts+vaults+owed+assets,less=owe+loans;
+  const accounts=state.accounts.reduce((s,a)=>s+cents(balance(a.id)),0),vaults=cents(vaultTotal()),pots=cents(potTotal()),owed=debts('owed'),owe=debts('owe'),assets=sum(items('asset')),loans=sum(items('liability')),have=accounts+vaults+pots+owed+assets,less=owe+loans;
   $('#worthTotal').textContent=money((have-less)/100);$('#worthTotal').classList.toggle('negative',have<less);
   const line=(ic,name,v,minus)=>'<div class="worth-line">'+icon(ic)+'<span>'+name+'</span><b>'+(minus&&v?'−':'')+money(v/100)+'</b></div>',item=a=>'<div class="worth-line item">'+icon(a.icon)+'<span>'+esc(a.name)+'<small>Valor de '+fmtDate(a.updated)+'</small></span><b>'+(a.kind==='liability'?'−':'')+money(a.value)+'</b><button class="icon-action" data-asset-edit="'+a.id+'" aria-label="Editar '+esc(a.name)+'">'+icon('pencil')+'</button><button class="icon-action" data-asset-delete="'+a.id+'" aria-label="Remover '+esc(a.name)+'">'+icon('trash-2')+'</button></div>';
-  $('#worthHave').innerHTML='<h3>O que tens <b>'+money(have/100)+'</b></h3>'+line('landmark','Contas',accounts)+line('vault','Cofres',vaults)+line('handshake','Devem-me',owed)+items('asset').map(item).join('');
+  $('#worthHave').innerHTML='<h3>O que tens <b>'+money(have/100)+'</b></h3>'+line('landmark','Contas',accounts)+line('vault','Cofres',vaults)+(state.pots.length?line('amphora','Potes',pots):'')+line('handshake','Devem-me',owed)+items('asset').map(item).join('');
   $('#worthOwe').innerHTML='<h3>O que deves <b>'+money(less/100)+'</b></h3>'+line('handshake','Eu devo',owe,true)+items('liability').map(item).join('');
 }
 

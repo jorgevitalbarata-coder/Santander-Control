@@ -17,14 +17,14 @@ function fillModal(t){
     const inVault=state.vaults.some(v=>v.id===t.account);
     $('#account').value=inVault?'vault':t.account;fillVaultChoice(inVault?t.account:'');
   }
-  setSplits(t.splits);setRefund(t.refundExpected);
+  setSplits(t.splits);setRefund(t.refundExpected);updatePotPreview();
   updateRuleHint();
 }
 function editMovement(id){
   const t=state.transactions.find(m=>m.id===id);if(!t)return;
   if(t.voided){notify('Este movimento está anulado. Repõe-o primeiro para o editar.');return}
   if(!(t.type==='transfer'?[t.from,t.to]:[t.account]).every(placeExists)){notify('Não dá para editar: o cofre já foi removido.');return}
-  openModal();fillModal(t);editing={mode:'tx',id};$('#modalTemplates').hidden=true;updateRuleHint();updateRefundField();
+  openModal();fillModal(t);editing={mode:'tx',id};$('#modalTemplates').hidden=true;updateRuleHint();updateRefundField();updatePotPreview();
   $('#date').value=t.date;$('#repeatField').hidden=true;$('#modalTitle').textContent='Editar movimento';$('#movementSave').textContent='Guardar alterações';
 }
 
@@ -47,20 +47,20 @@ function runRecurring(){
       const {day,next,paused,failed:_,...data}=r,id=r.id+':'+r.next;
       if(!state.transactions.some(t=>t.id===id)){
         if(vaultShort(data)){failed.push(r.description);r.failed=r.next}
-        else{state.transactions.push({...data,id,date:r.next,recurring:r.id});made++;delete r.failed}
+        else{state.transactions.push(withPots({...data,id,date:r.next,recurring:r.id}));made++;delete r.failed}
       }
       r.next=nextMonth(r.next,r.day);changed=true;
     }
   });
   if(!changed)return;
   save();
-  if(failed.length)notify('Sem saldo no cofre para: '+[...new Set(failed)].join(', ')+'.');
+  if(failed.length)notify('Sem saldo no cofre ou pote para: '+[...new Set(failed)].join(', ')+'.');
   else if(made)notify(made===1?'1 movimento recorrente registado.':made+' movimentos recorrentes registados.');
 }
 function renderRecurring(){
   const on=state.recurring.filter(r=>!r.paused),sum=type=>on.filter(r=>r.type===type).reduce((s,r)=>s+r.amount,0);
   $('#recurringSummary').innerHTML='<article class="summary-card"><span class="muted">Ganhos por mês</span><div class="money dark">'+money(sum('income'))+'</div></article><article class="summary-card"><span class="muted">Despesas por mês</span><div class="money dark">'+money(sum('expense'))+'</div></article><article class="summary-card"><span class="muted">Fica por mês</span><div class="money dark">'+money(sum('income')-sum('expense'))+'</div></article>';
-  $('#recurringList').innerHTML=[...state.recurring].sort((a,b)=>a.paused-b.paused||a.next.localeCompare(b.next)).map(r=>'<div class="rec-row'+(r.paused?' paused':'')+'"><span class="movement-icon'+(r.type==='income'||isDeposit(r)?' income':r.type==='transfer'?' transfer':'')+'">'+icon(movementIcon(r))+'</span><div class="rec-text"><b>'+esc(r.description)+'</b><small>'+esc(accountLabel(r))+' · '+(r.paused?'Em pausa':'Dia '+r.day+' · Próximo: '+fmtDate(r.next))+'</small>'+(r.failed?'<small class="rec-failed">Falhou em '+fmtDate(r.failed)+' por falta de saldo no cofre.</small>':'')+'</div><span class="rec-amount '+(r.type==='income'||isDeposit(r)?'amount-income':'amount-expense')+'">'+signedMoney(r)+'</span><div class="rec-actions"><button class="icon-action" data-rec-toggle="'+r.id+'" aria-label="'+(r.paused?'Retomar':'Pausar')+'">'+icon(r.paused?'play':'pause')+'</button><button class="icon-action" data-rec-edit="'+r.id+'" aria-label="Editar">'+icon('pencil')+'</button><button class="icon-action" data-rec-delete="'+r.id+'" aria-label="Remover">'+icon('trash-2')+'</button></div></div>').join('')||'<div class="empty-small">Ainda não tens movimentos recorrentes. Adiciona o salário, a renda ou uma subscrição.</div>';
+  $('#recurringList').innerHTML=[...state.recurring].sort((a,b)=>a.paused-b.paused||a.next.localeCompare(b.next)).map(r=>'<div class="rec-row'+(r.paused?' paused':'')+'"><span class="movement-icon'+(r.type==='income'||isDeposit(r)?' income':r.type==='transfer'?' transfer':'')+'">'+icon(movementIcon(r))+'</span><div class="rec-text"><b>'+esc(r.description)+'</b><small>'+esc(accountLabel(r))+' · '+(r.paused?'Em pausa':'Dia '+r.day+' · Próximo: '+fmtDate(r.next))+'</small>'+(r.failed?'<small class="rec-failed">Falhou em '+fmtDate(r.failed)+' por falta de saldo.</small>':'')+'</div><span class="rec-amount '+(r.type==='income'||isDeposit(r)?'amount-income':'amount-expense')+'">'+signedMoney(r)+'</span><div class="rec-actions"><button class="icon-action" data-rec-toggle="'+r.id+'" aria-label="'+(r.paused?'Retomar':'Pausar')+'">'+icon(r.paused?'play':'pause')+'</button><button class="icon-action" data-rec-edit="'+r.id+'" aria-label="Editar">'+icon('pencil')+'</button><button class="icon-action" data-rec-delete="'+r.id+'" aria-label="Remover">'+icon('trash-2')+'</button></div></div>').join('')||'<div class="empty-small">Ainda não tens movimentos recorrentes. Adiciona o salário, a renda ou uma subscrição.</div>';
 }
 $('#addRecurring').onclick=()=>{openModal();$('#repeat').checked=true};
 document.addEventListener('click',e=>{
@@ -134,8 +134,9 @@ function cleanState(raw){
   if(!raw||typeof raw!=='object'||!Array.isArray(raw.transactions)||!Array.isArray(raw.accounts))bad();
   const movement=t=>{const o={id:id(t.id),description:text(t.description),amount:num(t.amount),type:one(t.type,['income','expense','transfer']),category:text(t.category,60)};if(o.amount<=0)bad();
     if(o.type==='transfer'){if(t.kind)o.kind=one(t.kind,['deposit','withdraw']);o.from=t.kind==='deposit'?null:id(t.from);o.to=t.kind==='withdraw'?null:id(t.to)}else o.account=id(t.account);const tags=list(t.tags,x=>text(x,24)).filter(Boolean).slice(0,5);if(tags.length)o.tags=tags;if(t.splits&&o.type!=='transfer'){const s=list(t.splits,p=>({category:text(p.category,60),amount:num(p.amount)>0?p.amount:bad()}));if(s.length>1&&s.length<=6&&s.reduce((a,p)=>a+cents(p.amount),0)===cents(o.amount))o.splits=s}return o};
+  const shares=t=>{if(!t.pots||t.type==='expense')return {};const s=list(t.pots,p=>({id:id(p.id),pct:Math.min(100,Math.max(0,Math.trunc(num(p.pct)))),amount:num(p.amount)>0?p.amount:bad()}));if(s.reduce((a,p)=>a+cents(p.amount),0)>cents(t.amount))bad();return s.length?{pots:s}:{}};
   return {...newSeed(),v:2,currency:one(raw.currency||'EUR',['EUR','USD','GBP']),
-    transactions:list(raw.transactions,t=>({...movement(t),date:day(t.date),...(t.voided&&{voided:true}),...(t.group&&{group:id(t.group)}),...(t.recurring&&{recurring:id(t.recurring)}),...(t.refundOf&&{refundOf:id(t.refundOf)}),...(t.refundExpected&&{refundExpected:num(t.refundExpected)>0?t.refundExpected:bad()})})),
+    transactions:list(raw.transactions,t=>({...movement(t),...shares(t),date:day(t.date),...(t.voided&&{voided:true}),...(t.group&&{group:id(t.group)}),...(t.recurring&&{recurring:id(t.recurring)}),...(t.refundOf&&{refundOf:id(t.refundOf)}),...(t.refundExpected&&{refundExpected:num(t.refundExpected)>0?t.refundExpected:bad()})})),
     accounts:list(raw.accounts,a=>({id:id(a.id),name:text(a.name,60),type:text(a.type,60),opening:num(a.opening??0),...(Object.hasOwn(icons,a.icon||'')&&{icon:a.icon})})),
     vaults:list(raw.vaults,v=>({id:id(v.id),name:text(v.name,60),description:text(v.description),target:num(v.target)>0?v.target:bad(),deadline:v.deadline?day(v.deadline):'',...(v.bought&&{bought:{tx:id(v.bought.tx),...(v.bought.extra&&{extra:id(v.bought.extra)})}})})),
     recurring:list(raw.recurring,r=>({...movement(r),day:Math.min(31,Math.max(1,Math.trunc(num(r.day)))),next:day(r.next),paused:!!r.paused,...(r.failed&&{failed:day(r.failed)})})),
@@ -144,6 +145,7 @@ function cleanState(raw){
     goals:list(raw.goals,g=>({id:id(g.id),name:text(g.name,60),target:num(g.target),saved:num(g.saved??0)})),
     rules:list(raw.rules,r=>({id:id(r.id),text:text(r.text,60)||bad(),type:one(r.type,['income','expense']),category:text(r.category,60)})),
     templates:list(raw.templates,movement),
+    pots:list(raw.pots,p=>({id:id(p.id),name:text(p.name,30),color:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#5b6b82',pct:Math.min(100,Math.max(0,Math.trunc(num(p.pct))))})),autoSplit:!!raw.autoSplit,
     assets:list(raw.assets,a=>({id:id(a.id),name:text(a.name,60),value:num(a.value)>=0?a.value:bad(),kind:one(a.kind,['asset','liability']),icon:Object.hasOwn(icons,a.icon)?a.icon:'shapes',updated:day(a.updated)})),
     wishes:list(raw.wishes,w=>({id:id(w.id),name:text(w.name,60),price:num(w.price)>0?w.price:bad(),note:text(w.note),days:Number.isInteger(w.days)&&w.days>0&&w.days<=365?w.days:bad(),date:day(w.date),status:one(w.status,['waiting','bought','dropped','vault']),...(w.decided&&{decided:day(w.decided)})})),
     debts:list(raw.debts,d=>({id:id(d.id),dir:one(d.dir,['owe','owed']),person:text(d.person,60),description:text(d.description),amount:num(d.amount)>0?d.amount:bad(),date:day(d.date),due:d.due?day(d.due):'',payments:list(d.payments,p=>({id:id(p.id),date:day(p.date),amount:num(p.amount),...(p.tx&&{tx:id(p.tx)})}))})),
@@ -237,5 +239,5 @@ document.addEventListener('visibilitychange',()=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCategory();closeDialogs()}});
 
-function renderExtras(){renderHabits();renderSmart();renderDetails();renderPlanning();renderRecurring();renderEvolution();renderCompare();renderCustomCategories()}
+function renderExtras(){renderHabits();renderSmart();renderDetails();renderPots();renderPlanning();renderRecurring();renderEvolution();renderCompare();renderCustomCategories()}
 render();renderInstall();renderPinSetting();if(readPin())showPin('unlock');runRecurring();
