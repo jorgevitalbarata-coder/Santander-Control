@@ -111,10 +111,12 @@ $('#categoryBackdrop').addEventListener('click',e=>{
 });
 $('#categoryForm').addEventListener('submit',e=>{
   e.preventDefault();const name=$('#categoryName').value.trim(),old=state.categories.find(c=>c.id===editingCategory);if(!name)return;
-  const taken=[...CATEGORIES.expense,...CATEGORIES.income,'Transferência','Depósito','Levantamento','Dívidas','Acertos','Reembolso',...state.categories.filter(c=>c!==old).map(c=>c.name)];
-  if(taken.some(n=>n.toLowerCase()===name.toLowerCase())){notify('Já existe uma categoria com esse nome.');return}
-  if(old){[...state.transactions,...state.recurring,...state.budgets,...state.rules,...state.templates].forEach(t=>{if(t.category===old.name)t.category=name;t.splits?.forEach(p=>{if(p.category===old.name)p.category=name})});Object.assign(old,{name,icon:catPickIcon})}
-  else state.categories.push({id:crypto.randomUUID(),type:$('#categoryType').value,name,icon:catPickIcon});
+  const type=old?.type||$('#categoryType').value,equal=n=>fold(n)===fold(name),kind=type==='income'?'ganho':'despesa';
+  if(['Transferência','Depósito','Levantamento','Dívidas','Acertos','Reembolso'].some(equal)){notify('Esse nome é usado pela app. Escolhe outro.');return}
+  if(CATEGORIES[type].some(equal)){notify('A app já traz essa categoria de '+kind+'. Podes usá-la.');return}
+  if(state.categories.some(c=>c!==old&&c.type===type&&equal(c.name))){notify('Já criaste uma categoria de '+kind+' com esse nome.');return}
+  if(old){[...state.transactions,...state.recurring,...state.budgets,...state.rules,...state.templates].forEach(t=>{if((t.type||'expense')!==old.type)return;if(t.category===old.name)t.category=name;t.splits?.forEach(p=>{if(p.category===old.name)p.category=name})});Object.assign(old,{name,icon:catPickIcon})}
+  else state.categories.push({id:crypto.randomUUID(),type,name,icon:catPickIcon});
   save();closeCategory();notify(old?'Categoria atualizada.':'Categoria criada.');
 });
 document.addEventListener('click',e=>{

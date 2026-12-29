@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#ec0000"><meta name="description" content="Santander Control — gestor financeiro pessoal.">
-  <title>Santander Control</title><link rel="manifest" id="appManifest" href="manifest.webmanifest"><link rel="icon" id="appIcon" href="icons/icon-192.png?v=33"><link rel="apple-touch-icon" id="appTouchIcon" href="icons/apple-touch-icon.png?v=33"><meta name="apple-mobile-web-app-title" content="Control">
+  <title>Santander Control</title><link rel="manifest" id="appManifest" href="manifest.webmanifest"><link rel="icon" id="appIcon" href="icons/icon-192.png?v=34"><link rel="apple-touch-icon" id="appTouchIcon" href="icons/apple-touch-icon.png?v=34"><meta name="apple-mobile-web-app-title" content="Control">
   <script>
     /* Ícone preto no modo escuro, branco no modo claro */
-    function setAppIcon(dark){const set=(id,url)=>{const el=document.getElementById(id);if(el.getAttribute("href")!==url)el.setAttribute("href",url)};set("appManifest",dark?"manifest.webmanifest":"manifest-light.webmanifest");set("appIcon",dark?"icons/icon-192.png?v=33":"icons/light-192.png?v=33");set("appTouchIcon",dark?"icons/apple-touch-icon.png?v=33":"icons/light-touch-icon.png?v=33")}
+    function setAppIcon(dark){const set=(id,url)=>{const el=document.getElementById(id);if(el.getAttribute("href")!==url)el.setAttribute("href",url)};set("appManifest",dark?"manifest.webmanifest":"manifest-light.webmanifest");set("appIcon",dark?"icons/icon-192.png?v=34":"icons/light-192.png?v=34");set("appTouchIcon",dark?"icons/apple-touch-icon.png?v=34":"icons/light-touch-icon.png?v=34")}
     try{const demo=sessionStorage.getItem("controlDemo")==="1";if(demo){document.documentElement.classList.add("demo-on");history.scrollRestoration="manual"}if(!demo&&localStorage.getItem("santanderControlPin"))document.documentElement.classList.add("locked");if(!demo&&location.protocol.startsWith("http")&&!localStorage.getItem("santanderControlUser"))document.documentElement.classList.add("signed-out");setAppIcon(localStorage.getItem("santanderControlTheme")==="dark")}catch{}
   </script>
-  <link rel="stylesheet" href="style.css?v=33">
+  <link rel="stylesheet" href="style.css?v=34">
 </head>
 <body>
 <script>try{if(localStorage.getItem("santanderControlTheme")==="dark")document.body.classList.add("dark")}catch{}</script>
@@ -111,7 +111,7 @@
   <main class="login-side">
     <button type="button" class="icon-button login-theme" id="loginTheme" aria-label="Mudar tema"><span class="when-light" data-icon="moon"></span><span class="when-dark" data-icon="sun"></span></button>
     <div class="login-box">
-      <div class="login-brand"><img class="when-dark" src="icons/icon-192.png?v=33" alt=""><img class="when-light" src="icons/light-192.png?v=33" alt=""><b>Control</b></div>
+      <div class="login-brand"><img class="when-dark" src="icons/icon-192.png?v=34" alt=""><img class="when-light" src="icons/light-192.png?v=34" alt=""><b>Control</b></div>
       <h1>Entrar</h1><p class="login-sub">Entra para veres as tuas finanças.</p>
       <p class="login-guest" id="loginGuest" hidden><span data-icon="shield-check"></span><span>Tens movimentos guardados neste dispositivo. Passam para a conta com que entrares.</span></p>
       <form id="loginForm">
@@ -128,6 +128,6 @@
 </div>
 <div class="pin-screen" id="pinScreen" role="dialog" aria-modal="true" aria-labelledby="pinTitle"><div class="pin-box"><span class="pin-lock" data-icon="lock-keyhole"></span><h2 id="pinTitle">Introduz o PIN</h2><div class="pin-dots" id="pinDots" aria-hidden="true"></div><p id="pinMessage" role="status"></p><div class="pin-pad" id="pinPad"></div><button type="button" class="pin-link" id="pinCancel" hidden>Cancelar</button><button type="button" class="pin-link" id="pinForgot">Esqueci-me do PIN</button></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="demo.js?v=33"></script><script src="config.js?v=33"></script><script src="game.js?v=33"></script>
-<script src="planning.js?v=33"></script><script src="cloud.js?v=33"></script><script src="evolution.js?v=33"></script><script src="habits.js?v=33"></script><script src="smart.js?v=33"></script><script src="details.js?v=33"></script><script src="potes.js?v=33"></script><script src="celebrate.js?v=33"></script><script src="login.js?v=33"></script><script src="extras.js?v=33"></script>
+<script src="demo.js?v=34"></script><script src="config.js?v=34"></script><script src="game.js?v=34"></script>
+<script src="planning.js?v=34"></script><script src="cloud.js?v=34"></script><script src="evolution.js?v=34"></script><script src="habits.js?v=34"></script><script src="smart.js?v=34"></script><script src="details.js?v=34"></script><script src="potes.js?v=34"></script><script src="celebrate.js?v=34"></script><script src="login.js?v=34"></script><script src="extras.js?v=34"></script>
 </body></html>

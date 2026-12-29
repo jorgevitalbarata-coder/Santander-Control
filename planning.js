@@ -5,7 +5,7 @@ function closeDialogs(){DIALOGS.forEach(id=>{$('#'+id).classList.remove('open');
 document.addEventListener('click',e=>{if(e.target.closest('[data-close-dialog]')||DIALOGS.includes(e.target.id))closeDialogs()});
 /* Botões de símbolo: onPick recebe o valor escolhido */
 function pickButtons(box,values,chosen,onPick,label){
-  box.innerHTML=values.map(v=>label?'<button type="button" class="cat-option'+(v===chosen?' on':'')+'" data-v="'+esc(v)+'" aria-pressed="'+(v===chosen)+'">'+icon(catIcon(v))+'<span>'+esc(v)+'</span></button>':'<button type="button" class="pick'+(v===chosen?' on':'')+'" data-pick-icon data-v="'+v+'" aria-label="'+v+'" aria-pressed="'+(v===chosen)+'">'+icon(v)+'</button>').join('');
+  box.innerHTML=values.map(v=>label?'<button type="button" class="cat-option'+(v===chosen?' on':'')+'" data-v="'+esc(v)+'" aria-pressed="'+(v===chosen)+'">'+icon(catIcon(v,'shapes',label==='income'?'income':'expense'))+'<span>'+esc(v)+'</span></button>':'<button type="button" class="pick'+(v===chosen?' on':'')+'" data-pick-icon data-v="'+v+'" aria-label="'+v+'" aria-pressed="'+(v===chosen)+'">'+icon(v)+'</button>').join('');
   box.onclick=e=>{const b=e.target.closest('[data-v]');if(b){onPick(b.dataset.v);pickButtons(box,values,b.dataset.v,onPick,label)}};
 }
 
