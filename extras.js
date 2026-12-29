@@ -137,7 +137,7 @@ function cleanState(raw){
   return {...newSeed(),v:2,currency:one(raw.currency||'EUR',['EUR','USD','GBP']),
     transactions:list(raw.transactions,t=>({...movement(t),date:day(t.date),...(t.voided&&{voided:true}),...(t.group&&{group:id(t.group)}),...(t.recurring&&{recurring:id(t.recurring)}),...(t.refundOf&&{refundOf:id(t.refundOf)}),...(t.refundExpected&&{refundExpected:num(t.refundExpected)>0?t.refundExpected:bad()})})),
     accounts:list(raw.accounts,a=>({id:id(a.id),name:text(a.name,60),type:text(a.type,60),opening:num(a.opening??0),...(Object.hasOwn(icons,a.icon||'')&&{icon:a.icon})})),
-    vaults:list(raw.vaults,v=>({id:id(v.id),name:text(v.name,60),description:text(v.description),target:num(v.target)>0?v.target:bad(),deadline:v.deadline?day(v.deadline):''})),
+    vaults:list(raw.vaults,v=>({id:id(v.id),name:text(v.name,60),description:text(v.description),target:num(v.target)>0?v.target:bad(),deadline:v.deadline?day(v.deadline):'',...(v.bought&&{bought:{tx:id(v.bought.tx),...(v.bought.extra&&{extra:id(v.bought.extra)})}})})),
     recurring:list(raw.recurring,r=>({...movement(r),day:Math.min(31,Math.max(1,Math.trunc(num(r.day)))),next:day(r.next),paused:!!r.paused,...(r.failed&&{failed:day(r.failed)})})),
     categories:list(raw.categories,c=>({id:id(c.id),type:one(c.type,['income','expense']),name:text(c.name,60),icon:Object.hasOwn(icons,c.icon)?c.icon:'tag'})),
     budgets:list(raw.budgets,b=>({id:id(b.id),category:text(b.category,60),limit:num(b.limit)})),

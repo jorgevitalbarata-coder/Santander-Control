@@ -1,5 +1,5 @@
 /* Contas, orçamentos, dívidas e passagem dos antigos objetivos para cofres */
-const DIALOGS=['accountBackdrop','budgetBackdrop','debtBackdrop','settleBackdrop','wishBackdrop','bulkBackdrop','tagBackdrop','ruleBackdrop','assetBackdrop','refundBackdrop'];
+const DIALOGS=['accountBackdrop','budgetBackdrop','debtBackdrop','settleBackdrop','wishBackdrop','boughtBackdrop','bulkBackdrop','tagBackdrop','ruleBackdrop','assetBackdrop','refundBackdrop'];
 const openDialog=id=>{$('#'+id).classList.add('open');$('#'+id).setAttribute('aria-hidden','false')};
 function closeDialogs(){DIALOGS.forEach(id=>{$('#'+id).classList.remove('open');$('#'+id).setAttribute('aria-hidden','true')})}
 document.addEventListener('click',e=>{if(e.target.closest('[data-close-dialog]')||DIALOGS.includes(e.target.id))closeDialogs()});
@@ -58,7 +58,7 @@ function renderBudgets(){
 let editingDebt=null,settling=null;
 const paymentAmount=p=>{if(!p.tx)return p.amount;const t=state.transactions.find(x=>x.id===p.tx);return t&&!t.voided?t.amount:0};
 const debtPaid=d=>d.payments.reduce((s,p)=>s+cents(paymentAmount(p)),0),debtLeft=d=>Math.max(0,cents(d.amount)-debtPaid(d))/100;
-function placeOptions(none){return (none?'<option value="">Não mexer no saldo</option>':'')+'<optgroup label="Contas">'+state.accounts.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('')+'</optgroup>'+(state.vaults.length?'<optgroup label="Cofres">'+state.vaults.map(v=>'<option value="'+v.id+'">'+esc(v.name)+'</option>').join('')+'</optgroup>':'')}
+function placeOptions(none){return (none?'<option value="">Não mexer no saldo</option>':'')+'<optgroup label="Contas">'+state.accounts.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('')+'</optgroup>'+(state.vaults.length?'<optgroup label="Cofres">'+state.vaults.map(v=>'<option value="'+v.id+'">'+esc(vaultLabel(v))+'</option>').join('')+'</optgroup>':'')}
 /* Cria o movimento de dinheiro de uma dívida. Não conta como ganho nem despesa. Devolve null se o cofre não chega. */
 function debtMovement(place,moneyIn,amount,date,description){
   const t={id:crypto.randomUUID(),description:description.slice(0,200),amount,date,type:'transfer',kind:moneyIn?'deposit':'withdraw',category:'Acertos',from:moneyIn?null:place,to:moneyIn?place:null},short=vaultShort(t);

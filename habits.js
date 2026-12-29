@@ -88,6 +88,39 @@ document.addEventListener('click',e=>{
   if(d.wishDelete&&confirm('Remover '+w.name+' do histórico?')){state.wishes=state.wishes.filter(x=>x!==w);save();notify('Removido.')}
 });
 
+/* ---------- Comprei o que estava no cofre ----------
+   Regista a despesa a partir do cofre. O que sobra volta para a conta principal e o que falta sai de lá, para o cofre ficar a zero. */
+let buyingVault=null;
+const vaultRecurring=id=>state.recurring.filter(r=>!r.paused&&[r.account,r.from,r.to].includes(id));
+function openBought(id){
+  const v=state.vaults.find(x=>x.id===id);if(!v)return;buyingVault=id;$('#boughtForm').reset();$('#boughtTitle').textContent=v.name;
+  const list=categoriesOf('expense');$('#boughtCategory').innerHTML=list.map(c=>'<option>'+esc(c)+'</option>').join('');if(list.includes('Compras'))$('#boughtCategory').value='Compras';
+  $('#boughtPrice').value='';boughtHint();openDialog('boughtBackdrop');$('#boughtPrice').focus();
+}
+function boughtHint(){
+  const v=state.vaults.find(x=>x.id===buyingVault),price=cents(Number($('#boughtPrice').value)),main=state.accounts[0];if(!v)return;
+  const saved=cents(balance(v.id)),left=saved-price,recs=vaultRecurring(v.id).length,name=main?.name||'a conta';
+  $('#boughtHint').textContent=(!(price>0)?'Tens '+money(saved/100)+' neste cofre.':!left?'É exatamente o que tens no cofre.':left>0?'Sobram '+money(left/100)+', que voltam para '+name+'.':'Faltam '+money(-left/100)+', que saem de '+name+'.'+(main&&cents(balance(main.id))+left<0?' Essa conta fica com saldo negativo.':''))+(recs?' Os movimentos recorrentes deste cofre ficam em pausa.':'');
+}
+$('#boughtPrice').oninput=boughtHint;
+$('#boughtForm').addEventListener('submit',e=>{
+  e.preventDefault();const v=state.vaults.find(x=>x.id===buyingVault),price=cents(Number($('#boughtPrice').value)),main=state.accounts[0];if(!v||!(price>0))return;
+  const left=cents(balance(v.id))-price,tx={id:crypto.randomUUID(),description:v.name,amount:price/100,date:today(),type:'expense',category:$('#boughtCategory').value,account:v.id};let extra;
+  if(left){if(!main){notify('Adiciona primeiro uma conta.');return}
+    extra={id:crypto.randomUUID(),description:(left>0?'Sobra do cofre ':'Falta no cofre ')+v.name,amount:Math.abs(left)/100,date:today(),type:'transfer',category:'Transferência',from:left>0?v.id:main.id,to:left>0?main.id:v.id};state.transactions.push(extra)}
+  state.transactions.push(tx);vaultRecurring(v.id).forEach(r=>r.paused=true);v.bought={tx:tx.id,...(extra&&{extra:extra.id})};
+  save();closeDialogs();notify('Compra registada: '+money(price/100)+'.');
+});
+function renderBought(){
+  const list=state.vaults.filter(isBought).map(v=>({v,t:state.transactions.find(t=>t.id===v.bought.tx)})).sort((a,b)=>b.t.date.localeCompare(a.t.date));
+  $('#vaultDone').hidden=!list.length;$('#vaultDoneList').innerHTML=list.map(({v,t})=>'<div class="rec-row"><div class="rec-text"><b>'+esc(v.name)+'</b><small>Compraste · '+fmtDate(t.date)+' · Meta '+money(v.target)+'</small></div><span class="rec-amount">'+money(t.amount)+'</span><div class="rec-actions"><button class="icon-action" data-vault-unbuy="'+v.id+'" aria-label="Desfazer compra">'+icon('undo-2')+'</button><button class="icon-action" data-vault-delete="'+v.id+'" aria-label="Remover cofre">'+icon('trash-2')+'</button></div></div>').join('');
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-vault-buy],[data-vault-unbuy]');if(!el)return;if(el.dataset.vaultBuy){openBought(el.dataset.vaultBuy);return}
+  const v=state.vaults.find(x=>x.id===el.dataset.vaultUnbuy);if(!v?.bought||!confirm('Desfazer a compra de '+v.name+'? A despesa é eliminada e o dinheiro volta ao cofre.'))return;
+  const {tx,extra}=v.bought;state.transactions=state.transactions.filter(t=>t.id!==tx&&t.id!==extra);delete v.bought;cheerLevels=null;save();notify('Compra desfeita. O dinheiro voltou ao cofre.');
+});
+
 /* ---------- Dias sem gastar ----------
    Conta despesas feitas por ti. Recorrentes, acertos, transferências e levantamentos não interrompem a contagem. */
 function noSpend(){
